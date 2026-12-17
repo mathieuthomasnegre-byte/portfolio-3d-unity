@@ -36,6 +36,8 @@ Material:
     - _Highlight: 0
     - _MapSaturation: 1
     - _Metallic: 0
+    - _MicroDetail: 0.5
+    - _PaintGloss: 0
     - _RimPower: 3
     - _RimStrength: 0
     - _Smoothness: 0.4
@@ -46,7 +48,7 @@ Material:
     - _WoodSmoothness: 0.42
     m_Colors:
     - _BaseColor: {r: 0.69803923, g: 0.41960785, b: 1, a: 1}
-    - _EmissionColor: {r: 0.9423529, g: 0.56647056, b: 1.3499999, a: 1.3499999}
+    - _EmissionColor: {r: 0.6910589, g: 0.41541177, b: 0.99, a: 0.99}
     - _HighlightColor: {r: 1, g: 0.78, b: 0.45, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []

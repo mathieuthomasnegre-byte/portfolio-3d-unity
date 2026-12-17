@@ -164,6 +164,15 @@ namespace Portfolio.EditorTools
         /// </summary>
         public static Mesh Lathe(Vector2[] profile, int segments)
         {
+            return Lathe(profile, segments, true);
+        }
+
+        /// <summary>
+        /// Solide de révolution ; sans « caps », les deux bouts du profil restent ouverts (abat-jour, tasse ou corbeille
+        /// dont le profil fait l'aller par l'extérieur et le retour par l'intérieur).
+        /// </summary>
+        public static Mesh Lathe(Vector2[] profile, int segments, bool caps)
+        {
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             var triangles = new List<int>();
@@ -190,7 +199,7 @@ namespace Portfolio.EditorTools
                 }
             }
 
-            for (int cap = 0; cap < 2; cap++)
+            for (int cap = 0; cap < 2 && caps; cap++)
             {
                 Vector2 end = cap == 0 ? profile[0] : profile[count - 1];
                 if (end.x < 0.0005f) continue;
@@ -344,14 +353,31 @@ namespace Portfolio.EditorTools
             return HeightUV(mesh);
         }
 
-        /// <summary>Brique de jeu à tenons arrondis, aux coins doux comme un jouet moulé ; origine au centre de sa base.</summary>
+        /// <summary>
+        /// Brique de jeu : arêtes à peine adoucies comme une pièce injectée, tenons cylindriques à petit chanfrein
+        /// et léger plateau en relief sur leur dessus (sans aucun logo) ; origine au centre de sa base.
+        /// </summary>
         public static Mesh Brick(int width, int depth, float height, float stud)
         {
             var parts = new List<CombineInstance>();
-            Mesh body = RoundedBox(new Vector3(width * stud - 0.004f, height, depth * stud - 0.004f), 0.011f);
+            Mesh body = RoundedBox(new Vector3(width * stud - 0.004f, height, depth * stud - 0.004f), Mathf.Min(0.006f, stud * 0.08f));
             parts.Add(new CombineInstance { mesh = body, transform = Matrix4x4.Translate(new Vector3(0f, height * 0.5f, 0f)) });
 
-            Mesh knob = Puck(stud * 0.31f, stud * 0.24f, stud * 0.08f, 14);
+            // Proportions d'un vrai tenon : diamètre 0,6 pas, hauteur 0,21 pas.
+            float r = stud * 0.3f, h = stud * 0.21f, c = stud * 0.028f, rr = r * 0.62f, e = stud * 0.015f;
+            Vector2[] studProfile =
+            {
+                new Vector2(r, -0.001f),
+                new Vector2(r, h * 0.5f),
+                new Vector2(r, h - c * 1.4f),
+                new Vector2(r - c * 0.25f, h - c * 0.45f),
+                new Vector2(r - c, h),
+                new Vector2(rr + e, h),
+                new Vector2(rr + e * 0.2f, h + e * 0.8f),
+                new Vector2(rr - e * 0.3f, h + e),
+                new Vector2(0f, h + e)
+            };
+            Mesh knob = Lathe(studProfile, 18);
             for (int x = 0; x < width; x++)
             {
                 for (int z = 0; z < depth; z++)
@@ -426,9 +452,23 @@ namespace Portfolio.EditorTools
         public static Mesh Curtain(float width, float height, int folds, float depth, float thickness,
             float tieHeight, float gather, int side)
         {
-            const int columns = 72, rows = 36, cap = 6;
+            const int columns = 72, rows = 38, cap = 6;
             int ring = 2 * columns + 2 * cap;
             float r = thickness * 0.5f, yTie = tieHeight * height;
+            // Ourlet : une bande plus épaisse au bas du rideau, avec une petite marche au-dessus.
+            float hem = Mathf.Min(0.07f, height * 0.05f);
+            float RowY(int j) => j == 0 ? 0f : j == 1 ? hem * 0.85f
+                : hem * 1.2f + (height - hem * 1.2f) * (j - 2) / (rows - 2);
+            float RowR(int j) => j <= 1 ? r * 1.7f : r;
+            // Plis irréguliers : largeur et profondeur varient d'un pli à l'autre, et dérivent un peu avec la hauteur,
+            // comme une étoffe qui retombe sous son propre poids. Valeur dans [-1, 1].
+            float Wave(float u, float v)
+            {
+                float phase = 2f * Mathf.PI * folds * u + 0.55f * Mathf.Sin(2f * Mathf.PI * u * 1.7f + 0.8f * side)
+                    + 0.3f * v * Mathf.Sin(2f * Mathf.PI * u * 2.3f + 0.4f);
+                float swell = 0.8f + 0.2f * Mathf.Sin(2f * Mathf.PI * u * 2.6f + 1.9f + side);
+                return swell * Mathf.Sin(phase);
+            }
 
             float Smooth(float a) => a * a * (3f - 2f * a);
             float Width(float y) => y >= yTie
@@ -443,19 +483,20 @@ namespace Portfolio.EditorTools
             // Une section fermée par rangée : face avant (+z), bout arrondi droit, face arrière, bout arrondi gauche.
             for (int j = 0; j <= rows; j++)
             {
-                float y = height * j / rows, w = Width(y), center = side * (width - w) * 0.5f;
+                float y = RowY(j), w = Width(y), center = side * (width - w) * 0.5f, rj = RowR(j);
                 float amplitude = depth * Mathf.Pow(width / w, 0.6f);
                 float v = y / height;
                 Vector3 Mid(int i, out float slope)
                 {
-                    float u = (float)i / columns, phase = 2f * Mathf.PI * folds * u;
-                    slope = amplitude * 2f * Mathf.PI * folds * Mathf.Cos(phase) / w;
-                    return new Vector3(center + (u - 0.5f) * w, y, amplitude * Mathf.Sin(phase));
+                    const float du = 0.002f;
+                    float u = (float)i / columns;
+                    slope = amplitude * (Wave(u + du, v) - Wave(u - du, v)) / (2f * du * w);
+                    return new Vector3(center + (u - 0.5f) * w, y, amplitude * Wave(u, v));
                 }
                 for (int i = 0; i <= columns; i++)
                 {
                     Vector3 m = Mid(i, out float slope);
-                    vertices.Add(m + new Vector3(0f, 0f, r));
+                    vertices.Add(m + new Vector3(0f, 0f, rj));
                     normals.Add(new Vector3(-slope, 0f, 1f).normalized);
                     uvs.Add(new Vector2((float)i / columns, v));
                 }
@@ -464,14 +505,14 @@ namespace Portfolio.EditorTools
                 {
                     float a = Mathf.PI * k / cap;
                     var n = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-                    vertices.Add(right + n * r);
+                    vertices.Add(right + n * rj);
                     normals.Add(n);
                     uvs.Add(new Vector2(1f, v));
                 }
                 for (int i = columns; i >= 0; i--)
                 {
                     Vector3 m = Mid(i, out float slope);
-                    vertices.Add(m - new Vector3(0f, 0f, r));
+                    vertices.Add(m - new Vector3(0f, 0f, rj));
                     normals.Add(new Vector3(slope, 0f, -1f).normalized);
                     uvs.Add(new Vector2((float)i / columns, v));
                 }
@@ -480,7 +521,7 @@ namespace Portfolio.EditorTools
                 {
                     float a = Mathf.PI * k / cap;
                     var n = new Vector3(-Mathf.Sin(a), 0f, -Mathf.Cos(a));
-                    vertices.Add(left + n * r);
+                    vertices.Add(left + n * rj);
                     normals.Add(n);
                     uvs.Add(new Vector2(0f, v));
                 }
@@ -529,6 +570,229 @@ namespace Portfolio.EditorTools
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        /// <summary>Pavé à facettes franches (normales par face) ajouté à un maillage en cours de construction.</summary>
+        static void AddBox(List<Vector3> v, List<Vector3> n, List<int> t, Vector3 center, Vector3 size)
+        {
+            Vector3 h = size * 0.5f;
+            for (int a = 0; a < 3; a++)
+            {
+                int u = (a + 1) % 3, w = (a + 2) % 3;
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    Vector3 normal = Vector3.zero;
+                    normal[a] = sign;
+                    int start = v.Count;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        Vector3 p = Vector3.zero;
+                        p[a] = sign * h[a];
+                        p[u] = (k == 1 || k == 2 ? 1f : -1f) * h[u];
+                        p[w] = (k >= 2 ? 1f : -1f) * h[w];
+                        v.Add(center + p);
+                        n.Add(normal);
+                    }
+                    AddQuad(t, v, n, start, start + 1, start + 2, start + 3);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Grille de fines barres croisées dans le plan XY (épaisseur selon z, centrée sur l'origine) : cordage de
+        /// raquette, grille d'enceinte. Les barres verticales sont devant (+z), les horizontales derrière ; avec
+        /// « ellipse », chaque barre s'arrête sur l'ellipse de demi-axes rx, ry, sinon sur le rectangle.
+        /// </summary>
+        public static Mesh BarGrid(float rx, float ry, float pitch, float bar, bool ellipse)
+        {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var triangles = new List<int>();
+            for (int dir = 0; dir < 2; dir++)
+            {
+                float span = dir == 0 ? rx : ry, reach = dir == 0 ? ry : rx;
+                int count = Mathf.FloorToInt(span / pitch);
+                for (int i = -count; i <= count; i++)
+                {
+                    float offset = i * pitch, half = reach;
+                    if (ellipse)
+                    {
+                        float k = 1f - (offset / span) * (offset / span);
+                        if (k <= 0.01f) continue;
+                        half *= Mathf.Sqrt(k);
+                    }
+                    if (dir == 0) AddBox(vertices, normals, triangles, new Vector3(offset, 0f, bar * 0.5f), new Vector3(bar, half * 2f, bar));
+                    else AddBox(vertices, normals, triangles, new Vector3(0f, offset, -bar * 0.5f), new Vector3(half * 2f, bar, bar));
+                }
+            }
+            var mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            return HeightUV(mesh);
+        }
+
+        /// <summary>
+        /// Cadre rectangulaire (baguette de largeur « rail ») dans le plan XY, épaisseur « depth » selon z, centré :
+        /// moulure de cadre photo, rebord en relief des cubes de jeu.
+        /// </summary>
+        public static Mesh Frame(float width, float height, float rail, float depth, float radius)
+        {
+            rail = Mathf.Min(rail, Mathf.Min(width, height) * 0.45f);
+            Mesh across = RoundedBox(new Vector3(width, rail, depth), radius);
+            Mesh upright = RoundedBox(new Vector3(rail, Mathf.Max(height - rail * 2f + 0.004f, 0.002f), depth), radius);
+            float y = (height - rail) * 0.5f, x = (width - rail) * 0.5f;
+            var parts = new[]
+            {
+                new CombineInstance { mesh = across, transform = Matrix4x4.Translate(new Vector3(0f, y, 0f)) },
+                new CombineInstance { mesh = across, transform = Matrix4x4.Translate(new Vector3(0f, -y, 0f)) },
+                new CombineInstance { mesh = upright, transform = Matrix4x4.Translate(new Vector3(x, 0f, 0f)) },
+                new CombineInstance { mesh = upright, transform = Matrix4x4.Translate(new Vector3(-x, 0f, 0f)) }
+            };
+            var mesh = new Mesh();
+            mesh.CombineMeshes(parts, true, true);
+            Object.DestroyImmediate(across);
+            Object.DestroyImmediate(upright);
+            return HeightUV(mesh);
+        }
+
+        /// <summary>
+        /// Dalle de tapis en mousse à bords emboîtables, posée sur y = 0 : chaque bord porte « teeth » dents
+        /// trapézoïdales, alternativement en saillie et en creux, de profondeur « tooth ». Deux bords opposés ont le
+        /// même tracé, si bien que des dalles identiques s'emboîtent. Bits de « straight » : 1 bord -x, 2 bord +x,
+        /// 4 bord -z, 8 bord +z restent droits (bordure du tapis). « gap » : joint entre deux dalles.
+        /// </summary>
+        public static Mesh PuzzleTile(float size, float height, int teeth, float tooth, float gap, int straight)
+        {
+            float half = size * 0.5f, cell = size / teeth;
+            List<Vector2> Edge(bool flat)
+            {
+                // Points (abscisse le long du bord, décalage perpendiculaire), de -half à +half.
+                var e = new List<Vector2> { new Vector2(-half, 0f) };
+                if (!flat)
+                    for (int i = 0; i < teeth; i++)
+                    {
+                        float c0 = -half + i * cell, o = (i % 2 == 0 ? 1f : -1f) * tooth;
+                        e.Add(new Vector2(c0 + cell * 0.3f, 0f));
+                        e.Add(new Vector2(c0 + cell * 0.38f, o));
+                        e.Add(new Vector2(c0 + cell * 0.62f, o));
+                        e.Add(new Vector2(c0 + cell * 0.7f, 0f));
+                    }
+                e.Add(new Vector2(half, 0f));
+                return e;
+            }
+
+            List<Vector2> bottom = Edge((straight & 4) != 0), right = Edge((straight & 2) != 0),
+                top = Edge((straight & 8) != 0), left = Edge((straight & 1) != 0);
+            // Contour dans le plan (x, z), sens trigonométrique : bas, droite, haut, gauche.
+            var outline = new List<Vector2>();
+            for (int i = 0; i < bottom.Count - 1; i++) outline.Add(new Vector2(bottom[i].x, -half + bottom[i].y));
+            for (int i = 0; i < right.Count - 1; i++) outline.Add(new Vector2(half + right[i].y, right[i].x));
+            for (int i = top.Count - 1; i > 0; i--) outline.Add(new Vector2(top[i].x, half + top[i].y));
+            for (int i = left.Count - 1; i > 0; i--) outline.Add(new Vector2(-half + left[i].y, left[i].x));
+            float shrink = (size - gap) / size;
+            for (int i = 0; i < outline.Count; i++) outline[i] *= shrink;
+            return Extrude(outline, height);
+        }
+
+        /// <summary>Prisme droit de hauteur « height » sur un contour simple du plan (x, z) ; dessus plein, sans fond.</summary>
+        public static Mesh Extrude(List<Vector2> outline, float height)
+        {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var triangles = new List<int>();
+            int count = outline.Count;
+            float area = 0f;
+            for (int i = 0; i < count; i++) area += Cross2(outline[i], outline[(i + 1) % count]);
+
+            foreach (Vector2 p in outline)
+            {
+                vertices.Add(new Vector3(p.x, height, p.y));
+                normals.Add(Vector3.up);
+            }
+            List<int> top = Triangulate(outline);
+            for (int i = 0; i + 2 < top.Count; i += 3) AddTriangle(triangles, vertices, normals, top[i], top[i + 1], top[i + 2]);
+
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 a = outline[i], b = outline[(i + 1) % count], e = b - a;
+                Vector3 normal = (area > 0f ? new Vector3(e.y, 0f, -e.x) : new Vector3(-e.y, 0f, e.x)).normalized;
+                int start = vertices.Count;
+                vertices.Add(new Vector3(a.x, 0f, a.y));
+                vertices.Add(new Vector3(b.x, 0f, b.y));
+                vertices.Add(new Vector3(b.x, height, b.y));
+                vertices.Add(new Vector3(a.x, height, a.y));
+                for (int k = 0; k < 4; k++) normals.Add(normal);
+                AddQuad(triangles, vertices, normals, start, start + 1, start + 2, start + 3);
+            }
+
+            var mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            return HeightUV(mesh);
+        }
+
+        static float Cross2(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
+
+        /// <summary>Triangulation d'un polygone simple par découpe d'oreilles ; renvoie des triplets d'indices du contour.</summary>
+        static List<int> Triangulate(List<Vector2> polygon)
+        {
+            var result = new List<int>();
+            var index = new List<int>();
+            float area = 0f;
+            for (int i = 0; i < polygon.Count; i++)
+            {
+                index.Add(i);
+                area += Cross2(polygon[i], polygon[(i + 1) % polygon.Count]);
+            }
+            if (area < 0f) index.Reverse();
+
+            int guard = polygon.Count * polygon.Count + 16;
+            while (index.Count > 3 && guard-- > 0)
+            {
+                bool clipped = false;
+                for (int i = 0; i < index.Count; i++)
+                {
+                    int ia = index[(i + index.Count - 1) % index.Count], ib = index[i], ic = index[(i + 1) % index.Count];
+                    Vector2 a = polygon[ia], b = polygon[ib], c = polygon[ic];
+                    float turn = Cross2(b - a, c - b);
+                    // Point aligné avec ses voisins : retiré sans triangle.
+                    if (Mathf.Abs(turn) < 1e-7f)
+                    {
+                        index.RemoveAt(i);
+                        clipped = true;
+                        break;
+                    }
+                    if (turn < 0f) continue;
+                    bool blocked = false;
+                    foreach (int k in index)
+                    {
+                        if (k == ia || k == ib || k == ic) continue;
+                        Vector2 p = polygon[k];
+                        if (Cross2(b - a, p - a) > 1e-9f && Cross2(c - b, p - b) > 1e-9f && Cross2(a - c, p - c) > 1e-9f)
+                        {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                    if (blocked) continue;
+                    result.Add(ia);
+                    result.Add(ib);
+                    result.Add(ic);
+                    index.RemoveAt(i);
+                    clipped = true;
+                    break;
+                }
+                if (!clipped) break;
+            }
+            if (index.Count == 3)
+            {
+                result.Add(index[0]);
+                result.Add(index[1]);
+                result.Add(index[2]);
+            }
+            return result;
         }
 
         /// <summary>Plan vertical tourné vers -Z, avec coordonnées de texture (écrans, ciel).</summary>

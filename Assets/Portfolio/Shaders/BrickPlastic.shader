@@ -1,6 +1,6 @@
 // Matière des briques, du mobilier et des murs : PBR URP + liseré de lumière + pulsation de mise en avant.
 // _Surface ajoute une texture calculée (aucune image) : 1 parquet, 2 veinage du bois, 3 tissu, 4 enduit mural, 5 mousse acoustique,
-// 6 plastique ABS des briques, 7 tapis.
+// 6 plastique ABS des briques, 7 tapis. L'uni (0) garde une micro-variation discrète (_MicroDetail).
 Shader "Portfolio/BrickPlastic"
 {
     Properties
@@ -17,7 +17,7 @@ Shader "Portfolio/BrickPlastic"
         _RimStrength("Rim Strength", Range(0, 1)) = 0.12
         [HDR] _HighlightColor("Highlight Color", Color) = (1, 0.78, 0.45, 1)
         _Highlight("Highlight", Range(0, 1)) = 0
-        _Surface("Surface (0 uni, 1 parquet, 2 bois, 3 tissu, 4 mur, 5 mousse acoustique)", Float) = 0
+        _Surface("Surface (0 uni, 1 parquet, 2 bois, 3 tissu, 4 peinture, 5 mousse, 6 ABS, 7 tapis)", Float) = 0
         _SurfaceStrength("Surface Strength", Range(0, 2)) = 1
         // Meubles du paquet : les teintes bois du nuancier (orangés, bruns) reçoivent le veinage et un vernis satiné.
         _WoodFromMap("Wood From Base Map", Range(0, 1)) = 0
@@ -28,6 +28,10 @@ Shader "Portfolio/BrickPlastic"
         _ClearCoatSmoothness("Clear Coat Smoothness", Range(0, 1)) = 0.9
         // Lumière qui traverse les matières fines (rideaux, abat-jour) quand elles sont à contre-jour.
         _Transmission("Transmission", Range(0, 1)) = 0
+        // Peinture (_Surface 4) : 0 mur mat au rouleau, 1 laque satinée de meuble (grain lissé, plus de reflets).
+        _PaintGloss("Paint Gloss (0 mur mat, 1 laque satinée)", Range(0, 1)) = 0
+        // Uni (_Surface 0) : rugosité inégale, grain fin et micro-rayures des métaux, sans changer la couleur moyenne.
+        _MicroDetail("Micro Detail (uni)", Range(0, 1)) = 0.5
     }
 
     SubShader
@@ -56,6 +60,8 @@ Shader "Portfolio/BrickPlastic"
             half _Transmission;
             half _WoodFromMap;
             half _WoodSmoothness;
+            half _PaintGloss;
+            half _MicroDetail;
         CBUFFER_END
 
         // Image de couleurs facultative (modèles importés avec leur nuancier) ; blanche par défaut.
@@ -137,7 +143,22 @@ Shader "Portfolio/BrickPlastic"
                 // Usure : la brillance varie doucement d'un endroit à l'autre, comme sur un objet manipulé.
                 gloss = 0.9 + 0.2 * Noise(uv * 2.3 + 17.0);
 
-                if (kind < 0.5) return;
+                if (kind < 0.5)
+                {
+                    // Uni : aucun objet réel n'est parfaitement lisse. Zones plus ou moins polies, grain fin
+                    // (émail, poudre de peinture, fibres du papier) et, sur les métaux, de fines rayures croisées.
+                    // Tout est centré sur zéro et s'efface de loin : la couleur et la brillance moyennes ne bougent pas.
+                    float patch = Noise(uv * 7.0 + 3.0) - 0.5;
+                    float grain = (Noise(uv * 300.0) - 0.5) * Fine(uv.x * 300.0);
+                    float2 r = float2(uv.x * 0.6 - uv.y * 0.8, uv.x * 0.8 + uv.y * 0.6);
+                    float s1 = Noise(float2(uv.x * 9.0, uv.y * 520.0)) * Fine(uv.y * 520.0);
+                    float s2 = Noise(float2(r.x * 7.0, r.y * 430.0 + 11.0)) * Fine(r.y * 430.0);
+                    float scratch = smoothstep(0.72, 0.95, max(s1, s2)) * saturate(_Metallic * 2.0);
+                    tint = 1.0 + 0.05 * grain * _MicroDetail;
+                    gloss *= 1.0 + _MicroDetail * (0.35 * patch + 0.2 * grain - 0.25 * scratch);
+                    height = grain * 0.00005 * _MicroDetail;
+                    return;
+                }
 
                 if (kind < 1.5)
                 {
@@ -182,24 +203,35 @@ Shader "Portfolio/BrickPlastic"
                 }
                 else if (kind < 3.5)
                 {
-                    // Tissu : trame croisée et légères variations de teinte.
-                    float2 w = uv * 70.0;
-                    float weave = sin(w.x * 6.2832) * sin(w.y * 6.2832) * Fine(w.x) * Fine(w.y);
+                    // Tissu : toile de lin ou de coton, un fil dessus un fil dessous. Les fils ondulent un peu,
+                    // n'ont pas tous la même épaisseur et quelques flammes (fils plus gros) courent sur la toile.
+                    float2 w = uv * 85.0;
+                    w += (float2(Noise(float2(uv.y * 25.0, 1.3)), Noise(float2(uv.x * 25.0, 7.1))) - 0.5) * 0.8;
+                    float fx = Fine(w.x), fy = Fine(w.y);
+                    float weave = sin(w.x * 6.2832) * sin(w.y * 6.2832) * fx * fy;
+                    float threads = (Hash21(float2(floor(w.x), 4.7)) - 0.5) * fx + (Hash21(float2(floor(w.y), 8.3)) - 0.5) * fy;
+                    float slub = smoothstep(0.62, 0.92, Noise(float2(uv.x * 5.0, uv.y * 140.0))) * Fine(uv.y * 140.0)
+                               + smoothstep(0.62, 0.92, Noise(float2(uv.x * 140.0, uv.y * 5.0))) * Fine(uv.x * 140.0);
                     float cloud = Noise(uv * 5.0) * 0.65 + Noise(uv * 17.0) * 0.35;
-                    tint = 0.94 + 0.1 * cloud + 0.05 * weave;
-                    height = weave * 0.0007 + cloud * 0.0006;
-                    gloss *= 0.75;
-                    cavity = 0.9 + 0.1 * saturate(weave * 0.5 + 0.5);
+                    tint = 0.95 + 0.08 * cloud + 0.04 * weave + 0.05 * threads + 0.04 * slub;
+                    height = weave * 0.0004 + slub * 0.00035 + cloud * 0.0005;
+                    // Fibres mates : reflets diffus, un peu plus vifs au sommet des fils (plafonnés dans frag).
+                    gloss *= 0.7 + 0.12 * weave;
+                    // Ombre seulement entre les fils, effacée de loin : pas de voile gris sur une couette entière.
+                    cavity = 1.0 - 0.1 * saturate(-weave);
                 }
                 else if (kind < 4.5)
                 {
-                    // Enduit mural : nuances de rouleau, grain de plâtre en relief et quelques coups de taloche.
+                    // Peinture. Mur (_PaintGloss 0) : enduit mat au rouleau, grain de plâtre et coups de taloche.
+                    // Meuble (_PaintGloss 1) : laque satinée tendue, grain effacé, légère peau d'orange dans les reflets.
                     float cloud = Noise(uv * 1.1) * 0.6 + Noise(uv * 3.7) * 0.4;
                     float grain = (Noise(uv * 120.0) - 0.5) * Fine(uv.x * 120.0);
                     float trowel = Noise(float2(uv.x * 6.0 + uv.y * 2.0, uv.y * 9.0));
-                    tint = 0.93 + 0.11 * cloud + 0.05 * grain + 0.04 * (trowel - 0.5);
-                    height = grain * 0.0012 + trowel * 0.0008;
-                    gloss *= 0.8 + 0.3 * cloud;
+                    float peel = (Noise(uv * 220.0 + 3.0) - 0.5) * Fine(uv.x * 220.0);
+                    half lacquer = _PaintGloss;
+                    tint = lerp(0.93 + 0.11 * cloud + 0.05 * grain + 0.04 * (trowel - 0.5), 0.975 + 0.05 * cloud, lacquer);
+                    height = lerp(grain * 0.0012 + trowel * 0.0008, peel * 0.00015, lacquer);
+                    gloss *= lerp(0.8 + 0.3 * cloud, 0.95 + 0.1 * cloud, lacquer);
                 }
                 else if (kind > 5.5 && kind < 6.5)
                 {
@@ -212,13 +244,16 @@ Shader "Portfolio/BrickPlastic"
                 else if (kind > 6.5)
                 {
                     // Tapis : poils serrés en touffes, nuances de laine et léger foulage là où l'on marche.
+                    // Touffes centrées sur zéro et effacées de loin : la teinte moyenne ne fonce pas avec la distance.
                     float2 w = uv * 160.0;
-                    float tuft = Noise(w) * Fine(w.x) + Noise(w * 2.3 + 5.0) * 0.5 * Fine(w.x * 2.3);
+                    float fineTuft = Fine(w.x);
+                    float tuft = (Noise(w) - 0.5) * fineTuft + (Noise(w * 2.3 + 5.0) - 0.5) * 0.5 * Fine(w.x * 2.3);
                     float cloud = Noise(uv * 3.0) * 0.6 + Noise(uv * 11.0) * 0.4;
-                    tint = 0.88 + 0.14 * cloud + 0.07 * (tuft - 0.6);
+                    tint = 0.89 + 0.14 * cloud + 0.09 * tuft;
                     height = tuft * 0.0012 + cloud * 0.0005;
                     gloss *= 0.5;
-                    cavity = 0.78 + 0.22 * saturate(tuft);
+                    // Ombre au pied des touffes seulement, pas sur tout le tapis.
+                    cavity = 1.0 - 0.2 * saturate(0.4 - tuft) * fineTuft;
                 }
                 else
                 {
@@ -231,7 +266,8 @@ Shader "Portfolio/BrickPlastic"
                     tint = lerp(1.0, facing, Fine(uv.x / tile * 8.0)) * (0.9 + 0.1 * pyramid);
                     height = pyramid * 0.004;
                     gloss *= 0.4;
-                    cavity = 0.6 + 0.4 * pyramid;
+                    // Ombre concentrée au fond des creux, sommets pleinement éclairés.
+                    cavity = 1.0 - 0.35 * (1.0 - pyramid) * (1.0 - pyramid);
                 }
 
                 tint = lerp(1.0, tint, _SurfaceStrength);
@@ -314,13 +350,19 @@ Shader "Portfolio/BrickPlastic"
                     }
                 }
 
+                // Là où la face dominante change (arrondis, normales lissées), la projection saute :
+                // le relief s'y efface pour ne pas dessiner de ligne brillante ou sombre.
+                half top = max(facing.x, max(facing.y, facing.z));
+                half mid = max(min(facing.x, facing.y), min(max(facing.x, facing.y), facing.z));
+                height *= smoothstep(0.02, 0.12, top - mid);
+
                 // Relief : la normale s'incline selon la pente de la hauteur (dérivées écran).
                 float3 dpx = ddx(input.positionWS), dpy = ddy(input.positionWS);
                 float3 r1 = cross(dpy, inputData.normalWS), r2 = cross(inputData.normalWS, dpx);
                 float det = dot(dpx, r1);
-                // Pente bornée : aux arêtes, la projection change de face et la hauteur saute.
-                float slopeX = clamp(ddx(height), -0.6 * length(dpx), 0.6 * length(dpx));
-                float slopeY = clamp(ddy(height), -0.6 * length(dpy), 0.6 * length(dpy));
+                // Pente bornée (inclinaison de 30° au plus) : aucun pixel isolé ne bascule franchement.
+                float slopeX = clamp(ddx(height), -0.4 * length(dpx), 0.4 * length(dpx));
+                float slopeY = clamp(ddy(height), -0.4 * length(dpy), 0.4 * length(dpy));
                 float3 gradient = sign(det) * (slopeX * r1 + slopeY * r2);
                 inputData.normalWS = normalize(abs(det) * inputData.normalWS - gradient);
 
@@ -344,7 +386,13 @@ Shader "Portfolio/BrickPlastic"
                 surface.albedo = _BaseColor.rgb * tint * map * shade;
                 surface.metallic = _Metallic;
                 surface.specular = half3(0, 0, 0);
-                surface.smoothness = saturate(lerp(_Smoothness, _WoodSmoothness, wood) * gloss);
+                // Laque des meubles peints : brillance satinée au moins, sans toucher au mur mat (_PaintGloss 0).
+                half paintGloss = (_Surface > 3.5 && _Surface < 4.5) ? _PaintGloss : 0;
+                half baseSmoothness = lerp(_Smoothness, max(_Smoothness, 0.58), paintGloss);
+                surface.smoothness = saturate(lerp(baseSmoothness, _WoodSmoothness, wood) * gloss);
+                // Tissu et tapis : fibres mates, jamais de reflet net.
+                bool fabric = (_Surface > 2.5 && _Surface < 3.5) || _Surface > 6.5;
+                if (fabric) surface.smoothness = min(surface.smoothness, 0.28);
                 surface.occlusion = cavity;
                 surface.alpha = 1;
             #if defined(_CLEARCOAT)
@@ -374,9 +422,11 @@ Shader "Portfolio/BrickPlastic"
                 }
 
                 // Reflet du tissu (velours) : un voile sur les bords, à proportion de la lumière qui touche la face.
+                // Teinté par la couleur du tissu (éclaircie) plutôt que blanc : pas de voile gris sur les teintes sombres.
                 half wrap = saturate(dot(inputData.normalWS, mainLight.direction) * 0.5 + 0.5);
                 half3 rimLight = inputData.bakedGI + mainLight.color * mainLight.shadowAttenuation * wrap;
-                color.rgb += _RimColor.rgb * lerp(1.0, surface.albedo, 0.5) * rimLight * fresnel * _RimStrength * cavity;
+                half3 sheenTint = lerp(sqrt(max(surface.albedo, 0.0)), 1.0, 0.15);
+                color.rgb += _RimColor.rgb * sheenTint * rimLight * fresnel * _RimStrength * cavity;
 
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);
                 return half4(color.rgb, 1);

@@ -105,7 +105,8 @@ namespace Portfolio.EditorTools
             cam.allowHDR = true;
             var cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
             cameraData.renderPostProcessing = true;
-            cameraData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            // Le MSAA du pipeline lisse déjà les arêtes ; le FXAA en plus floutait toutes les textures.
+            cameraData.antialiasing = AntialiasingMode.None;
             cameraObject.AddComponent<AudioListener>();
             CameraRig rig = cameraObject.AddComponent<CameraRig>();
             rig.cam = cam;
@@ -131,9 +132,10 @@ namespace Portfolio.EditorTools
             {
                 // Une ambiance marquée par âge : matin pastel, nuit néon, coucher de soleil doré.
                 // Expositions relevées pour la courbe ACES, plus sombre que la courbe neutre dans les tons moyens.
-                MakeVolume(0, "Enfant", 0.25f, 8f, 10f, 6f, 0.25f, 0.2f, "#6F86A0", "#A08C6C"),
-                MakeVolume(1, "Ado", 0.9f, -8f, -10f, 12f, 0.5f, 0.3f, "#5E4F9A", "#8FA0A6"),
-                MakeVolume(2, "Jeune adulte", 0.15f, 2f, 20f, 9f, 0.25f, 0.26f, "#7A6A80", "#B08A5E")
+                // Ombres teintées à peine (plus de gris-bleu délavé), contraste un peu plus franc, vignette légère.
+                MakeVolume(0, "Enfant", 0.25f, 12f, 8f, 12f, 0.18f, 0.14f, "#8A8478", "#A08C6C"),
+                MakeVolume(1, "Ado", 0.9f, -4f, -10f, 14f, 0.4f, 0.22f, "#5E5482", "#8FA0A6"),
+                MakeVolume(2, "Jeune adulte", 0.15f, 8f, 18f, 14f, 0.2f, 0.18f, "#8A7A72", "#B08A5E")
             };
 
             var directorObject = new GameObject("Directeur");
@@ -196,9 +198,11 @@ namespace Portfolio.EditorTools
                 SerializedProperty settings = occlusion.FindProperty("m_Settings");
                 if (settings == null) continue;
                 // Réglée pour une caméra dans la pièce : de près, une occlusion plus forte tache les murs de halos.
-                SetFloat(settings, "Intensity", 0.75f);
-                SetFloat(settings, "Radius", 0.35f);
-                SetFloat(settings, "DirectLightingStrength", 0.4f);
+                // Rayon court et intensité modérée : ombres de contact nettes, sans halo gris autour des objets
+                // ni voile sur les murs (le « grisonnement » d'une occlusion trop large).
+                SetFloat(settings, "Intensity", 0.45f);
+                SetFloat(settings, "Radius", 0.16f);
+                SetFloat(settings, "DirectLightingStrength", 0.12f);
                 SetFloat(settings, "Falloff", 60f);
                 // Échantillonnage élevé : occlusion sans grain sur les grands murs unis.
                 SetInt(settings, "Samples", 0);
@@ -262,7 +266,8 @@ namespace Portfolio.EditorTools
             var bloomOverride = AddOverride<Bloom>(profile);
             bloomOverride.threshold.value = 1.1f;
             bloomOverride.intensity.value = bloom;
-            bloomOverride.scatter.value = 0.72f;
+            // Halo resserré : un halo large voilait toute l'image d'un gris laiteux.
+            bloomOverride.scatter.value = 0.5f;
 
             var color = AddOverride<ColorAdjustments>(profile);
             color.postExposure.value = exposure;
@@ -513,6 +518,8 @@ namespace Portfolio.EditorTools
             material.SetColor("_BaseColor", Hex(hex));
             material.SetFloat("_Smoothness", smoothness);
             material.SetFloat("_Metallic", metallic);
+            // Métaux : micro-rayures et brillance inégale plus marquées, comme un objet manipulé.
+            if (metallic > 0f) material.SetFloat("_MicroDetail", 0.8f);
             // Pas de liseré sur les matières dures : leurs bords brillent par les reflets de la pièce (sondes).
             material.SetFloat("_RimStrength", 0f);
             if (emissionHex != null) material.SetColor("_EmissionColor", Hex(emissionHex) * emission);

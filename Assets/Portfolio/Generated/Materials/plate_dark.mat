@@ -36,6 +36,8 @@ Material:
     - _Highlight: 0
     - _MapSaturation: 1
     - _Metallic: 0
+    - _MicroDetail: 0.5
+    - _PaintGloss: 0
     - _RimPower: 3
     - _RimStrength: 0
     - _Smoothness: 0.35

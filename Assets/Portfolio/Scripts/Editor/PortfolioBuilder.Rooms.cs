@@ -35,7 +35,7 @@ namespace Portfolio.EditorTools
             Neon(t, "r1", "#5FD3E0", 1.8f, 0.45f);
             Sky(t, "r1_sky", wx0, wx1, wy0, wy1, "#7FB6E6", "#FCE3BC", "#FFF2D0", 2f, new Vector2(0.4f, 0.62f), 0.05f, 0f, 0.85f,
                 new SkyScene { kind = 1, far = "#9CB8CC", near = "#6E9C6A", clouds = 0.85f, cloudColor = "#FFFFFF" });
-            Shafts(t, "r1", wx0, wx1, wy0, wy1, room.sunDirection, "#FFE3B0", 0.18f);
+            Shafts(t, "r1", wx0, wx1, wy0, wy1, room.sunDirection, "#FFE3B0", 0.1f);
             Dust(t, "r1", new Vector3(-0.2f, 1.4f, 1.1f), new Vector3(3.2f, 2.4f, 3.2f), "#FFE9C4");
             PointLight(t, "Lumière d'ambiance", new Vector3(1.2f, 2.8f, -1f), "#FFE8CC", 3.2f, 9f, true);
             // Le soleil rebondit sur le parquet et réchauffe le bas des murs et des meubles.
@@ -232,21 +232,21 @@ namespace Portfolio.EditorTools
 
             // Chambre de nuit : les couleurs vives du paquet sont assourdies et tirées vers le bleu.
             cute = CuteMat("cute_r2", "#B4B9CE", 0.72f);
-            Material wall = Mat("r2_wall", "#4E4F7A", 0.1f), floor = Mat("r2_floor", "#7B6B5D", 0.3f),
+            Material wall = Mat("r2_wall", "#575B6E", 0.1f), floor = Mat("r2_floor", "#7B6B5D", 0.3f),
                 trim = Mat("r2_trim", "#3B4048", 0.3f), shelfWood = Mat("r2_shelf", "#6A5650", 0.3f),
                 device = Mat("r2_device", "#59627A", 0.4f), dark = Mat("r2_device_dark", "#343A4A", 0.4f);
             const float wx0 = 1.75f, wx1 = 3.45f, wy0 = 1.4f, wy1 = 3f;
             Shell(t, wall, floor, trim, wx0, wx1, wy0, wy1);
-            Neon(t, "r2", "#B26BFF", 3f, 1.05f);
+            Neon(t, "r2", "#B26BFF", 2.2f, 0.7f);
             Sky(t, "r2_sky", wx0, wx1, wy0, wy1, "#141B2C", "#2E3856", "#E8EEFF", 1.5f, new Vector2(0.6f, 0.66f), 0.04f, 0.9f, 0.95f,
                 new SkyScene { kind = 2, far = "#1F2742", near = "#0D1120", lights = "#FFD58A", lightBoost = 1.6f });
-            Shafts(t, "r2", wx0, wx1, wy0, wy1, room.sunDirection, "#A9BDE8", 0.06f);
+            Shafts(t, "r2", wx0, wx1, wy0, wy1, room.sunDirection, "#A9BDE8", 0.03f);
             // Rideaux prune, de la couleur de la couette ; ils s'arrêtent au-dessus de l'enceinte posée au sol.
             Curtains(t, wx0, wx1, wy0, wy1, 0.7f, 0.25f, 0.3f, Mat("r2_curtain", "#6A4E93", 0.12f), dark,
                 Mat("tie_r2", "#B07AB8", 0.3f));
             // Plus forte et plus large qu'avant : elle débouche les coins sans casser l'ambiance de nuit
             // (pas de lampe en plus : la chambre est déjà à la limite de lumières par objet).
-            PointLight(t, "Lumière d'ambiance", new Vector3(0.4f, 3.2f, -0.2f), "#8C86D6", 4.6f, 10.5f, true);
+            PointLight(t, "Lumière d'ambiance", new Vector3(0.4f, 3.2f, -0.2f), "#A4A0CC", 4.6f, 10.5f, true);
 
             Transform rug = Group(t, "Tapis", new Vector3(0.2f, 0f, -0.7f)).transform;
             Slab(rug, "Bord", Vector3.zero, 3.9f, 2.6f, 0.03f, 0.35f, Mat("r2_rug", "#3C4352", 0.05f));
@@ -288,8 +288,8 @@ namespace Portfolio.EditorTools
             Box(t, "Mousse acoustique", new Vector3(-0.7f, 1.55f, 3.185f), new Vector3(3.2f, 1f, 0.025f), Mat("r2_foam", "#2C2546", 0.1f), 0.006f);
             GlowFrames(t, "Cadres lumineux", new Vector3(-2.55f, 3.3f, 3.18f), 0.85f, 4, new Vector2(0.45f, 0.6f), "#B26BFF", 1.3f,
                 Mat("r2_frame_inner", "#1B1828", 0.3f));
-            Lantern(t, new Vector3(-4f, 3f, -2.6f), "#C77DFF", 3f, 1.2f);
-            Lantern(t, new Vector3(-4f, 3f, 1.4f), "#C77DFF", 3f, 1.2f);
+            Lantern(t, new Vector3(-4f, 3f, -2.6f), "#C77DFF", 2.2f, 0.8f);
+            Lantern(t, new Vector3(-4f, 3f, 1.4f), "#C77DFF", 2.2f, 0.8f);
             GameObject shelfShip = BuildShip(t, new Vector3(-1.86f, 2.18f, 3.03f), 100f, 0.3f, out _, out _);
             BookRow(t, new Vector3(-0.95f, 2.175f, 3.05f), 180f);
             Material speakerTrim = Mat("r2_trim_violet", "#7C6BC9", 0.4f);
@@ -393,9 +393,10 @@ namespace Portfolio.EditorTools
             Sky(t, "r3_sky", wx0, wx1, wy0, wy1, "#A3A6D0", "#FFB880", "#FFE9C0", 2f, new Vector2(0.34f, 0.5f), 0.055f, 0f, 0.85f,
                 new SkyScene { kind = 3, far = "#9A7F9C", near = "#4C3B55", lights = "#FFC98A", lightBoost = 1.3f,
                     clouds = 0.5f, cloudColor = "#FFC4A8" });
-            Shafts(t, "r3", wx0, wx1, wy0, wy1, room.sunDirection, "#FFD9A8", 0.15f);
+            Shafts(t, "r3", wx0, wx1, wy0, wy1, room.sunDirection, "#FFD9A8", 0.08f);
             // Rideaux vert sauge, assortis au grand lit ; embrasses du liseré du tapis.
-            Curtains(t, wx0, wx1, wy0, wy1, 0.62f, 0.12f, 0.4f, Mat("r3_curtain", "#9CC4A2", 0.12f), woodDark,
+            // Rideaux à hauteur d'appui : ils ne tombent ni sur le bureau ni dans la plante.
+            Curtains(t, wx0, wx1, wy0, wy1, 0.62f, 0.12f, -0.05f, Mat("r3_curtain", "#9CC4A2", 0.12f), woodDark,
                 Mat("tie_r3", "#E3B98A", 0.3f));
             Dust(t, "r3", new Vector3(2f, 1.3f, 0.6f), new Vector3(3.4f, 2.4f, 3.6f), "#FFE2B8");
             PointLight(t, "Lumière d'ambiance", new Vector3(1.2f, 2.9f, -1f), "#FFEAD2", 3f, 9f, true);
@@ -421,7 +422,8 @@ namespace Portfolio.EditorTools
             var deskScale = new Vector3(1f, 1f, 1.08f);
             Cute(desk, "Table gauche", "Work_Table_06", new Vector3(-0.8f, 0f, deskZ), 0f, deskScale);
             Cute(desk, "Table droite", "Work_Table_06", new Vector3(0.51f, 0f, deskZ), 0f, deskScale);
-            Cute(desk, "Fleur", "Plants_05", new Vector3(0.98f, deskTop, 2.98f), 160f, 1.3f);
+            // Fleur sous l'appui de la fenêtre, à l'écart du rideau et du second écran.
+            Cute(desk, "Fleur", "Plants_05", new Vector3(0.92f, deskTop, 2.9f), 160f, 1f);
             PaperBin(t, new Vector3(1.45f, 0f, 2.85f), device);
 
             // Ordinateur portable : tableau de bord data
@@ -543,8 +545,10 @@ namespace Portfolio.EditorTools
             Cute(floorLamp, "Lampe", "Light_05", Vector3.zero);
             PointLight(floorLamp, "Lumière du lampadaire", new Vector3(0.6f, 1.6f, 0.5f), "#FFD9A8", 1.1f, 4.5f, true);
 
-            Cute(t, "Grande plante", "Plants_19", new Vector3(3.45f, 0f, 2.5f), 200f, 0.6f);
-            Cute(t, "Plante", "Plants_15", new Vector3(3.55f, 0f, 0.2f), 30f);
+            // Grande plante dans l'angle droit, sortie de sous le rideau (et entre le rideau et le sac).
+            Cute(t, "Grande plante", "Plants_19", new Vector3(3.5f, 0f, 2.3f), 200f, 0.55f);
+            // À côté du fauteuil : le coin droit garde de l'air (sac, haltère, grande plante).
+            Cute(t, "Plante", "Plants_15", new Vector3(-1.7f, 0f, -2.7f), 30f);
             // Sac et haltère rangés le long du mur de droite : ils ne bouchent plus la vue depuis l'entrée.
             Box(t, "Sac de sport", new Vector3(3.45f, 0.19f, 1.3f), new Vector3(0.75f, 0.36f, 0.36f), Mat("gym_bag", "#4E6FA8", 0.15f), 0.11f, new Vector3(0f, 80f, 0f));
             Box(t, "Sangle du sac", new Vector3(3.45f, 0.38f, 1.3f), new Vector3(0.4f, 0.04f, 0.07f), dark, 0.016f, new Vector3(0f, 80f, 0f));
