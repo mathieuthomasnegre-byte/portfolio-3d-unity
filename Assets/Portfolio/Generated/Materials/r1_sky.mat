@@ -25,13 +25,22 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Clouds: 0.85
     - _DiscSize: 0.05
+    - _Horizon: 1.096
     - _Intensity: 0.85
+    - _Scene: 1
     - _Stars: 0
     m_Colors:
     - _Bottom: {r: 0.9882353, g: 0.8901961, b: 0.7372549, a: 1}
+    - _CloudColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Depth: {r: 1.2, g: 0.5, b: 0, a: 0}
     - _DiscColor: {r: 2, g: 1.8980392, b: 1.6313726, a: 2}
     - _DiscPos: {r: 0.4, g: 0.62, b: 0, a: 0}
+    - _FarColor: {r: 0.6117647, g: 0.72156864, b: 0.8, a: 1}
+    - _LightColor: {r: 0, g: 0, b: 0, a: 0}
+    - _NearColor: {r: 0.43137255, g: 0.6117647, b: 0.41568628, a: 1}
+    - _Size: {r: 4.1000004, g: 3.2, b: 0, a: 0}
     - _Top: {r: 0.49803922, g: 0.7137255, b: 0.9019608, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

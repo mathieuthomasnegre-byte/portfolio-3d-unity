@@ -33,18 +33,23 @@ namespace Portfolio.EditorTools
         static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         static Shader plasticShader, screenShader, shaftShader, skyShader, dustShader;
 
-        // Texture calculée par le shader selon le matériau : 1 parquet, 2 veinage du bois, 3 tissu, 4 peinture murale.
+        // Texture calculée par le shader selon le matériau : 1 parquet, 2 veinage du bois, 3 tissu, 4 peinture murale,
+        // 5 mousse acoustique, 6 plastique des briques, 7 tapis.
         static readonly Dictionary<string, int> Surfaces = new Dictionary<string, int>
         {
             { "r1_floor", 1 }, { "r2_floor", 1 }, { "r3_floor", 1 },
             { "r1_wood", 2 }, { "r1_wood_light", 2 }, { "r2_desk", 2 }, { "r3_oak", 2 }, { "kit_wood", 2 },
-            { "kit_wood_dark", 2 }, { "trunk", 2 },
-            { "r1_curtain", 3 }, { "r1_rug", 3 }, { "r1_rug_light", 3 }, { "r1_blanket", 3 }, { "r1_cushion", 3 },
-            { "mattress", 3 }, { "pillow", 3 }, { "r2_rug", 3 }, { "r2_rug_light", 3 }, { "r2_blanket", 3 },
-            { "r2_mattress", 3 }, { "r2_pillow", 3 }, { "r2_beanbag", 3 }, { "r2_chair", 3 }, { "r3_rug", 3 },
-            { "r3_rug_stripe", 3 }, { "r3_sage", 3 }, { "r3_chair", 3 }, { "gym_bag", 3 }, { "cork", 3 },
+            { "kit_wood_dark", 2 }, { "trunk", 2 }, { "cute_wood", 2 }, { "cute_wood_light", 2 }, { "cute_wood_dark", 2 },
+            { "r2_shelf", 2 },
+            { "r1_rug", 7 }, { "r1_rug_light", 7 }, { "r1_blanket", 3 }, { "r1_cushion", 3 },
+            { "mattress", 3 }, { "pillow", 3 }, { "r2_rug", 7 }, { "r2_rug_light", 7 }, { "r2_blanket", 3 },
+            { "r2_mattress", 3 }, { "r2_pillow", 3 }, { "r2_beanbag", 3 }, { "r2_chair", 3 }, { "r3_rug", 7 },
+            { "r3_rug_stripe", 7 }, { "r3_sage", 3 }, { "r3_chair", 3 }, { "gym_bag", 3 }, { "cork", 3 },
             { "kit_fabric", 3 }, { "kit_fabric_dark", 3 }, { "kit_fabric_blue", 3 },
-            { "r1_wall", 4 }, { "r2_wall", 4 }, { "r3_wall", 4 }
+            { "r1_wall", 4 }, { "r2_wall", 4 }, { "r3_wall", 4 }, { "socle", 4 },
+            { "r2_foam", 5 }, { "r3_foam", 5 },
+            { "brick_grey", 6 }, { "brick_white", 6 }, { "brick_red", 6 }, { "brick_blue", 6 }, { "brick_dark", 6 },
+            { "brick_yellow", 6 }
         };
         static System.Random random;
 
@@ -76,12 +81,9 @@ namespace Portfolio.EditorTools
             RenderSettings.reflectionIntensity = 1f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 17f;
-            RenderSettings.fogEndDistance = 46f;
-
-            // Sol du « studio » : il se fond dans le brouillard, les chambres semblent posées dans le vide.
-            Box(null, "Sol du studio", new Vector3(RoomSpacing, -0.66f, 4f), new Vector3(RoomSpacing * 2f + 160f, 0.1f, 90f),
-                Mat("studio", "#33363B", 0.15f), 0.01f);
+            // Brouillard lointain : la maquette reste nette, seul le vide autour se fond dans le fond.
+            RenderSettings.fogStartDistance = 30f;
+            RenderSettings.fogEndDistance = 80f;
 
             var sunObject = new GameObject("Soleil");
             Light sun = sunObject.AddComponent<Light>();
@@ -95,8 +97,9 @@ namespace Portfolio.EditorTools
             var cameraObject = new GameObject("Caméra");
             cameraObject.tag = "MainCamera";
             Camera cam = cameraObject.AddComponent<Camera>();
-            cam.fieldOfView = 32f;
-            cam.nearClipPlane = 0.3f;
+            // Champ d'un regard humain un peu large : depuis le coin de la pièce, on embrasse toute la chambre.
+            cam.fieldOfView = 56f;
+            cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 120f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.allowHDR = true;
@@ -106,6 +109,14 @@ namespace Portfolio.EditorTools
             cameraObject.AddComponent<AudioListener>();
             CameraRig rig = cameraObject.AddComponent<CameraRig>();
             rig.cam = cam;
+            rig.fieldOfView = cam.fieldOfView;
+            // Dans la pièce : le pointeur fait tourner un peu la tête, et l'on fait quelques pas vers l'objet présenté.
+            rig.parallax = 0.22f;
+            rig.focusPull = 0.62f;
+            rig.focusZoom = 0.38f;
+            rig.focusShift = 0.12f;
+            rig.transitionPullBack = 0.04f;
+            rig.transitionRise = 0.25f;
 
             cuteModels.Clear();
             RoomController[] rooms =
@@ -121,7 +132,7 @@ namespace Portfolio.EditorTools
                 // Une ambiance marquée par âge : matin pastel, nuit néon, coucher de soleil doré.
                 // Expositions relevées pour la courbe ACES, plus sombre que la courbe neutre dans les tons moyens.
                 MakeVolume(0, "Enfant", 0.25f, 8f, 10f, 6f, 0.25f, 0.2f, "#6F86A0", "#A08C6C"),
-                MakeVolume(1, "Ado", 0.7f, 4f, -18f, 14f, 0.55f, 0.36f, "#5E4F9A", "#6F9AA0"),
+                MakeVolume(1, "Ado", 0.9f, -8f, -10f, 12f, 0.5f, 0.3f, "#5E4F9A", "#8FA0A6"),
                 MakeVolume(2, "Jeune adulte", 0.15f, 2f, 20f, 9f, 0.25f, 0.26f, "#7A6A80", "#B08A5E")
             };
 
@@ -184,8 +195,9 @@ namespace Portfolio.EditorTools
                 var occlusion = new SerializedObject(feature);
                 SerializedProperty settings = occlusion.FindProperty("m_Settings");
                 if (settings == null) continue;
-                SetFloat(settings, "Intensity", 1.1f);
-                SetFloat(settings, "Radius", 0.5f);
+                // Réglée pour une caméra dans la pièce : de près, une occlusion plus forte tache les murs de halos.
+                SetFloat(settings, "Intensity", 0.75f);
+                SetFloat(settings, "Radius", 0.35f);
                 SetFloat(settings, "DirectLightingStrength", 0.4f);
                 SetFloat(settings, "Falloff", 60f);
                 // Échantillonnage élevé : occlusion sans grain sur les grands murs unis.
@@ -203,8 +215,8 @@ namespace Portfolio.EditorTools
             pipeline.FindProperty("m_MSAA").intValue = 4;
             pipeline.FindProperty("m_AdditionalLightsPerObjectLimit").intValue = 8;
             pipeline.FindProperty("m_AdditionalLightShadowsSupported").boolValue = true;
-            // Une chambre tient dans 18 m depuis la caméra : la carte d'ombre est concentrée dessus, ombres plus nettes.
-            pipeline.FindProperty("m_ShadowDistance").floatValue = 22f;
+            // La caméra regarde la maquette de 16 m : toute la chambre tient sous 30 m, ombres comprises.
+            pipeline.FindProperty("m_ShadowDistance").floatValue = 32f;
             pipeline.FindProperty("m_ShadowCascadeCount").intValue = 2;
             pipeline.FindProperty("m_Cascade2Split").floatValue = 0.55f;
             pipeline.FindProperty("m_ReflectionProbeBlending").boolValue = true;
@@ -305,8 +317,7 @@ namespace Portfolio.EditorTools
                 probe.hdr = true;
                 probe.nearClipPlane = 0.05f;
                 probe.farClipPlane = 25f;
-                // Les chambres n'ont pas de plafond : le fond de la sonde joue le plafond éclairé par la pièce,
-                // sinon le parquet vernis refléterait le vide sombre au-dessus.
+                // Fond de la sonde : ce qu'on verrait par la fenêtre ou hors de la pièce, teinté par l'ambiance.
                 probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
                 probe.backgroundColor = Color.Lerp(room.ambientSky, room.ambientEquator, 0.5f) * 0.8f;
 
@@ -347,38 +358,61 @@ namespace Portfolio.EditorTools
             PortfolioUI ui = uiObject.AddComponent<PortfolioUI>();
             ui.styleSheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + "/UI/Portfolio.uss");
             ui.ownerName = "Mathieu Negre";
-            ui.tagline = "Data, crypto et goût de construire";
-            ui.introText = "Trois chambres, trois âges. De l'enfant qui assemble ses premières briques au jeune "
-                           + "adulte qui construit ses projets : entre, et assemble mon parcours pièce par pièce.";
-            ui.contactText = "Étudiant en **Bachelor Data** à l'Eugenia School, je cherche un **stage de data analyst** "
-                             + "dans la **crypto** ou la **fintech**. Si mon parcours vous parle, écrivons la prochaine pièce ensemble.";
+            ui.tagline = "Étudiant data et IA · futur data analyst crypto et fintech";
+            ui.introText = "Étudiant en data et IA, je cherche un stage de data analyst dans la crypto ou la fintech. "
+                           + "Trois chambres, trois âges : de l'enfant qui assemble ses premières briques au vainqueur du "
+                           + "hackathon Brauman & K. Entre, et assemble mon parcours pièce par pièce.";
+            ui.contactText = "Étudiant en **e:Bachelor IA appliquée au business et à la finance** à l'Eugenia School, je cherche "
+                             + "un **e:stage de data analyst** dans la **c:crypto** ou la **c:fintech**, sur les deux derniers mois "
+                             + "de l'année scolaire : le dernier mois de cours et le premier mois de l'été. **c:SQL**, **c:Python**, "
+                             + "collecte de données et suivi des marchés depuis l'âge de 13 ans : si mon parcours vous parle, "
+                             + "écrivons la prochaine pièce ensemble.";
+            // Niveaux sur 5, d'après les projets réels (dépôts GitHub, LinkedIn) : en apprentissage, utilisés en projet.
+            ui.skills = new[]
+            {
+                new SkillLevel { group = "Data", name = "SQL et PostgreSQL (Supabase, PostGIS)", level = 3 },
+                new SkillLevel { group = "Data", name = "Collecte et nettoyage de données", level = 3 },
+                new SkillLevel { group = "Data", name = "Google Sheets", level = 3 },
+                new SkillLevel { group = "Data", name = "Python (bots de scraping, collecte)", level = 2 },
+                new SkillLevel { group = "Marchés", name = "Crypto et Web3 (marchés, analyse de projets)", level = 4 },
+                new SkillLevel { group = "Marchés", name = "Trading algorithmique (bot, backtesting)", level = 2 },
+                new SkillLevel { group = "IA et développement", name = "IA générative et développement assisté par IA (Claude Code)", level = 4 },
+                new SkillLevel { group = "Langues", name = "Anglais", level = 4, note = "B2 - C1" }
+            };
             // Uniquement ce que raconte le portfolio : rien d'inventé.
             ui.sheet = new[]
             {
                 new SheetSection { title = "FORMATION", lines = new[]
                 {
-                    "**Bachelor Data**, Eugenia School : traitement, analyse et visualisation de données",
-                    "Bac général, lycée Hoche (Versailles)"
+                    "**e:Bachelor IA appliquée au business et à la finance**, Eugenia School (depuis août 2026) : data et IA au service de l'entreprise",
+                    "**e:Formation Immersion IA, Finance & Business**, Albert School (juillet 2025)",
+                    "Bac général, lycée Hoche (Versailles), spécialités mathématiques et SVT"
                 } },
                 new SheetSection { title = "COMPÉTENCES TECHNIQUES", lines = new[]
                 {
-                    "Data : **Python**, **SQL**, **Looker** (analyse et visualisation)",
-                    "Marchés : suivi des **cryptomonnaies** depuis 13 ans, analyse de projets Web3 et NFT",
-                    "Trading algorithmique : conception d'un bot, **backtesting** et paper trading",
-                    "Développement : prototype d'application d'apprentissage du libanais"
+                    "Data : **c:SQL**, **c:Python**, **c:Google Sheets** ; bases **c:Supabase** et **c:PostGIS**",
+                    "Collecte et nettoyage : **c:bots de scraping en Python** (sites de promoteurs, extranets, bases de données), **c:dédoublonnage**",
+                    "IA : analyser, explorer et construire avec des outils d'IA (**c:Claude Code**, agents, **c:Perplexity**)",
+                    "Marchés : suivi des **c:cryptomonnaies** depuis l'âge de 13 ans, analyse de projets Web3 et NFT",
+                    "Trading algorithmique : conception d'un **p:bot de trading** (projet personnel en pause), **c:backtesting** et paper trading",
+                    "Développement : **p:Ahla**, une appli d'apprentissage du libanais"
                 } },
                 new SheetSection { title = "EXPÉRIENCES", lines = new[]
                 {
-                    "**Vice-président d'antenne, Kryptosphere** (AES) : équipe, administratif, événements, partenariats",
-                    "**Staff, hackathon Secure Horizons** : 36 h, 130 participants, projets IA, cybersécurité et blockchain",
-                    "**Participant, Hack the Feed** : data analyst et builder, analyse de vidéos des réseaux sociaux",
-                    "**BIG de Bpifrance** : rencontres avec des entrepreneurs et des acteurs de l'innovation"
+                    "**n:Vainqueurs** du **e:hackathon Brauman & K** (novembre 2026), responsable data du projet **p:Passerelle** : "
+                    + "bots de scraping en Python, **n:2 000 euros**, outil déployé dans l'entreprise, contrat de développement, "
+                    + "place prioritaire en stage et alternance",
+                    "**e:Vice-président de l'antenne AES, Kryptosphere** (depuis novembre 2026) : équipe, administratif, événements, partenariats",
+                    "**n:5e place**, **e:Hack the Feed** : data analyst et builder, analyse de vidéos des réseaux sociaux "
+                    + "avec Python, des agents d'IA et Perplexity",
+                    "**e:Staff, hackathon Secure Horizons** : **n:36 heures**, **n:130 participants**, projets IA, cybersécurité et blockchain",
+                    "**e:BIG de Bpifrance** : rencontres avec des entrepreneurs et des acteurs de l'innovation"
                 } },
                 new SheetSection { title = "QUALITÉS", lines = new[]
                 {
-                    "**Rigueur** et **patience** : suivre un plan jusqu'au bout",
-                    "**Discipline** et **endurance** : natation à bon niveau, musculation",
-                    "**Esprit d'initiative** : créer les opportunités plutôt que les attendre"
+                    "**q:Rigueur** et **q:patience** : suivre un plan jusqu'au bout",
+                    "**q:Discipline** et **q:endurance** : natation à très bon niveau, musculation",
+                    "**q:Esprit d'initiative** : créer les opportunités plutôt que les attendre"
                 } },
                 new SheetSection { title = "CENTRES D'INTÉRÊT", lines = new[]
                 {
@@ -388,6 +422,73 @@ namespace Portfolio.EditorTools
             };
             ui.email = "mathieu.negre78@gmail.com";
             ui.linkedinUrl = "https://www.linkedin.com/in/mathieu-negre-671025374/";
+            ui.githubUrl = "https://github.com/mathieuthomasnegre-byte";
+            ui.photo = Picture("photo_profil.png");
+            ui.highlights = new[]
+            {
+                new Highlight { value = "1re", label = "place au hackathon Brauman & K, novembre 2026" },
+                new Highlight { value = "2 000 €", label = "gagnés avec Passerelle, outil déployé dans l'entreprise" },
+                new Highlight { value = "58 651", label = "lots dans la base de données de Passerelle" },
+                new Highlight { value = "5e", label = "place à Hack the Feed" }
+            };
+            ui.projects = new[]
+            {
+                new ProjectEntry
+                {
+                    title = "Passerelle",
+                    context = "HACKATHON BRAUMAN & K · NOVEMBRE 2026 · 1RE PLACE · RESPONSABLE DATA",
+                    body = "**n:Vainqueurs du hackathon** : l'outil est **e:déployé chez Brauman & K** avec un **e:contrat de développement "
+                           + "et d'amélioration**, **n:2 000 euros** et une place prioritaire en stage et alternance. Passerelle est un "
+                           + "copilote pour les commerciaux : il transforme les notes d'un premier rendez-vous en fiche besoin et propose "
+                           + "les biens neufs qui y répondent, sans rien inventer. Mon rôle de **e:responsable data** : des **c:bots de "
+                           + "scraping en Python** sur les sites et extranets de promoteurs et sur d'autres bases, pour remplir la "
+                           + "**e:base de données** (**c:Supabase**, **c:PostGIS**), puis le **c:dédoublonnage** des biens. En équipe de "
+                           + "**n:4** : **n:58 651 lots** dans **n:6 159 résidences**.",
+                    tags = new[] { "Python", "Scraping", "SQL", "Supabase", "PostGIS", "IA" },
+                    image = Picture("passerelle.png")
+                },
+                new ProjectEntry
+                {
+                    title = "Hack the Feed",
+                    context = "HACKATHON · CINQUIÈME PLACE · DATA ANALYST ET BUILDER",
+                    body = "**n:5e place**. Notre équipe fait ressortir les vrais sujets qui préoccupent les Français, au-delà des débats "
+                           + "de plateau, en **c:analysant des vidéos** publiées sur les réseaux sociaux. Mon rôle : construire vite avec "
+                           + "les outils du moment (**c:Python**, des **c:agents d'IA**, **c:Perplexity** et la recherche web), en "
+                           + "m'adaptant à chacun pour livrer un résultat propre et professionnel.",
+                    tags = new[] { "Data", "Python", "Agents IA", "Réseaux sociaux" },
+                    image = Picture("hack_the_feed.png"),
+                    linkLabels = new[] { "Voir le projet" },
+                    linkUrls = new[] { "https://data-to-delightful-discovery.lovable.app" }
+                },
+                new ProjectEntry
+                {
+                    title = "Ahla, apprendre le libanais",
+                    context = "PROJET PERSONNEL · EN COURS",
+                    body = "Une appli web d'**p:apprentissage du libanais**, une langue qui compte pour moi : prototype en ligne, code public.",
+                    tags = new[] { "JavaScript", "Appli web", "Langues" },
+                    image = Picture("ahla.png"),
+                    linkLabels = new[] { "Essayer l'appli", "Code sur GitHub" },
+                    linkUrls = new[] { BuildTools.LebaneseAppUrl, "https://github.com/mathieuthomasnegre-byte/ahla-apprendre-libanais" }
+                },
+                new ProjectEntry
+                {
+                    title = "Bot de trading",
+                    context = "PROJET PERSONNEL · EN PAUSE",
+                    body = "Un projet secondaire, en pause pour l'instant : un bot qui relie données financières et automatisation, "
+                           + "testé en **c:backtesting** et en **c:paper trading**. Pas d'argent réel tant que la stratégie n'a pas fait "
+                           + "ses preuves sur les données.",
+                    tags = new[] { "Python", "Marchés", "Backtesting" }
+                },
+                new ProjectEntry
+                {
+                    title = "Ce portfolio",
+                    context = "PROJET PERSONNEL · UNITY ET WEBGL",
+                    body = "Trois chambres en 3D construites par script en **c:C#**, exportées pour le web : mon parcours à assembler pièce par pièce.",
+                    tags = new[] { "Unity", "C#", "WebGL" },
+                    linkLabels = new[] { "Code sur GitHub" },
+                    linkUrls = new[] { "https://github.com/mathieuthomasnegre-byte/portfolio-3d-unity" }
+                }
+            };
             ui.cvUrl = "";
 
             var eventObject = new GameObject("EventSystem");
@@ -424,13 +525,38 @@ namespace Portfolio.EditorTools
                 if (surface == 3) material.SetFloat("_RimStrength", 0.22f);
                 if (surface == 1) material.SetFloat("_Gradient", 0f);
                 if (surface == 4) material.SetFloat("_Gradient", 0.1f);
+                // Matières franches : veinage du bois, trame du tissu et grain d'enduit bien visibles, pour des objets
+                // qui ont du caractère plutôt qu'un plastique lisse.
+                if (surface == 2) material.SetFloat("_SurfaceStrength", 1f);
+                if (surface == 3) material.SetFloat("_SurfaceStrength", 0.95f);
+                if (surface == 4) material.SetFloat("_SurfaceStrength", 1f);
+                if (surface == 5) material.SetFloat("_SurfaceStrength", 1f);
                 // Parquet vitrifié et bois des meubles vernis : une couche de reflets nets par-dessus.
                 // Vernis satiné : plus net, il scintillerait sur les joints des lames sous le soleil.
                 if (surface == 1) ClearCoat(material, 0.45f, 0.76f);
                 if (surface == 2) ClearCoat(material, 0.3f, 0.8f);
+                // Briques : plastique injecté, reflets nets et francs comme sur de vraies pièces neuves.
+                if (surface == 6)
+                {
+                    material.SetFloat("_Smoothness", 0.62f);
+                    material.SetFloat("_Gradient", 0.08f);
+                    ClearCoat(material, 0.55f, 0.9f);
+                }
+                // Tapis : laine mate, reflet velouté sur les bords, aucun dégradé peint.
+                if (surface == 7)
+                {
+                    material.SetFloat("_RimStrength", 0.28f);
+                    material.SetFloat("_Gradient", 0f);
+                    material.SetFloat("_SurfaceStrength", 1f);
+                }
             }
             // Rideaux et abat-jour laissent passer la lumière qui les éclaire par derrière.
-            if (name.EndsWith("_curtain")) material.SetFloat("_Transmission", 0.55f);
+            // Rideaux unis et doux comme la literie du paquet : dégradé peint et reflet velouté sur les plis.
+            if (name.EndsWith("_curtain"))
+            {
+                material.SetFloat("_Transmission", 0.55f);
+                material.SetFloat("_RimStrength", 0.2f);
+            }
             if (name.StartsWith("shade_")) material.SetFloat("_Transmission", 0.7f);
             return Register(name, material);
         }
@@ -629,7 +755,7 @@ namespace Portfolio.EditorTools
 
         static RoomStep Step(string title, string body, string action, GameObject focus,
             GameObject[] reveal = null, bool revealChildren = false, Transform origin = null,
-            Renderer[] screens = null, Light[] lights = null, string linkLabel = null, string linkUrl = null)
+            Renderer[] screens = null, Light[] lights = null, string linkLabel = null, string linkUrl = null, Texture2D image = null)
         {
             var step = new RoomStep
             {
@@ -638,6 +764,7 @@ namespace Portfolio.EditorTools
                 actionLabel = action,
                 linkLabel = linkLabel,
                 linkUrl = linkUrl,
+                image = image,
                 focus = focus ? focus.transform : null,
                 revealChildren = revealChildren,
                 revealOrigin = origin,

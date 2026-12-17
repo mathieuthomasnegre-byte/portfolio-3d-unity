@@ -8,11 +8,19 @@ namespace Portfolio
     public class CameraRig : MonoBehaviour
     {
         public Camera cam;
-        [Tooltip("En dessous de ce format, la caméra recule pour garder toute la chambre à l'écran.")]
+        [Tooltip("Champ vertical au format de référence.")]
+        public float fieldOfView = 52f;
+        [Tooltip("En dessous de ce format, le champ s'élargit pour garder toute la chambre à l'écran.")]
         public float referenceAspect = 1.6f;
         public float parallax = 0.3f;
         public float focusPull = 0.3f;
         public float focusZoom = 0.1f;
+        [Tooltip("Décalage de l'objet présenté vers la droite de l'écran (fraction de la distance), pour qu'il ne passe pas sous la fiche.")]
+        public float focusShift = 0f;
+        [Tooltip("Recul au milieu d'un changement de chambre (fraction de la distance).")]
+        public float transitionPullBack = 0.3f;
+        [Tooltip("Prise de hauteur au milieu d'un changement de chambre, en mètres.")]
+        public float transitionRise = 1.1f;
 
         Vector3 anchorPosition;
         Vector3 anchorLook;
@@ -24,6 +32,8 @@ namespace Portfolio
 
         public void Snap(RoomController room)
         {
+            // Le point visé suit le cadrage : d'une chambre à l'autre, la vue reste exactement la même.
+            focusPoint += room.lookTarget.position - anchorLook;
             anchorPosition = room.cameraAnchor.position;
             anchorLook = room.lookTarget.position;
         }
@@ -45,8 +55,8 @@ namespace Portfolio
                 anchorLook = Vector3.Lerp(fromLook, toLook, e);
                 // Recul et prise de hauteur au milieu du trajet : on quitte une chambre avant d'entrer dans l'autre.
                 float arc = Mathf.Sin(t * Mathf.PI);
-                pullBack = arc * 0.3f;
-                anchorPosition += Vector3.up * (arc * 1.1f);
+                pullBack = arc * transitionPullBack;
+                anchorPosition += Vector3.up * (arc * transitionRise);
                 yield return null;
             }
             anchorPosition = toPosition;
@@ -89,8 +99,19 @@ namespace Portfolio
             if (!cam) return;
             Vector3 look = Vector3.Lerp(anchorLook, focusPoint, focusPull * focusWeight);
             Vector3 offset = anchorPosition - anchorLook;
-            float fit = Mathf.Clamp(referenceAspect / Mathf.Max(cam.aspect, 0.1f), 1f, 2.6f);
-            Vector3 position = look + offset * (fit * (1f - focusZoom * focusWeight) + pullBack);
+            // Écran plus étroit (téléphone) : on élargit le champ au lieu de reculer, la caméra reste dans la pièce.
+            float widen = Mathf.Max(referenceAspect / Mathf.Max(cam.aspect, 0.1f), 1f);
+            float halfTan = Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad) * widen;
+            cam.fieldOfView = Mathf.Min(2f * Mathf.Atan(halfTan) * Mathf.Rad2Deg, 100f);
+            Vector3 position = look + offset * (1f - focusZoom * focusWeight + pullBack);
+            if (focusShift > 0f && focusWeight > 0.001f)
+            {
+                // Viser un peu à gauche de l'objet le fait glisser vers la droite de l'image, loin de la fiche.
+                Vector3 right = Vector3.Cross(Vector3.up, look - position).normalized;
+                Vector3 shift = right * (-focusShift * offset.magnitude * (1f - focusZoom) * focusWeight);
+                look += shift;
+                position += shift;
+            }
 
             Quaternion facing = Quaternion.LookRotation(look - position);
             position += facing * new Vector3(swayOffset.x * parallax, swayOffset.y * parallax * 0.6f, 0f);

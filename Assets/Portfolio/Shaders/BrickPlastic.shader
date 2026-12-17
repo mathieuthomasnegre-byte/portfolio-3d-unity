@@ -1,5 +1,6 @@
 // Matière des briques, du mobilier et des murs : PBR URP + liseré de lumière + pulsation de mise en avant.
-// _Surface ajoute une texture calculée (aucune image) : 1 parquet, 2 veinage du bois, 3 tissu, 4 peinture murale.
+// _Surface ajoute une texture calculée (aucune image) : 1 parquet, 2 veinage du bois, 3 tissu, 4 enduit mural, 5 mousse acoustique,
+// 6 plastique ABS des briques, 7 tapis.
 Shader "Portfolio/BrickPlastic"
 {
     Properties
@@ -16,8 +17,11 @@ Shader "Portfolio/BrickPlastic"
         _RimStrength("Rim Strength", Range(0, 1)) = 0.12
         [HDR] _HighlightColor("Highlight Color", Color) = (1, 0.78, 0.45, 1)
         _Highlight("Highlight", Range(0, 1)) = 0
-        _Surface("Surface (0 uni, 1 parquet, 2 bois, 3 tissu, 4 mur)", Float) = 0
+        _Surface("Surface (0 uni, 1 parquet, 2 bois, 3 tissu, 4 mur, 5 mousse acoustique)", Float) = 0
         _SurfaceStrength("Surface Strength", Range(0, 2)) = 1
+        // Meubles du paquet : les teintes bois du nuancier (orangés, bruns) reçoivent le veinage et un vernis satiné.
+        _WoodFromMap("Wood From Base Map", Range(0, 1)) = 0
+        _WoodSmoothness("Wood Smoothness", Range(0, 1)) = 0.42
         // Vernis (parquet, bois laqué) : seconde couche de reflets nets par-dessus la matière.
         [Toggle(_CLEARCOAT)] _ClearCoatOn("Clear Coat", Float) = 0
         _ClearCoatMask("Clear Coat Mask", Range(0, 1)) = 0
@@ -50,6 +54,8 @@ Shader "Portfolio/BrickPlastic"
             half _ClearCoatMask;
             half _ClearCoatSmoothness;
             half _Transmission;
+            half _WoodFromMap;
+            half _WoodSmoothness;
         CBUFFER_END
 
         // Image de couleurs facultative (modèles importés avec leur nuancier) ; blanche par défaut.
@@ -123,7 +129,7 @@ Shader "Portfolio/BrickPlastic"
 
             // uv en mètres sur la face. Renvoie la teinte, le relief (en mètres), la brillance de la matière
             // et l'occlusion des creux (joints, trame) où la lumière ambiante et les reflets pénètrent mal.
-            void SurfacePattern(float2 uv, out half tint, out float height, out half gloss, out half cavity)
+            void SurfacePattern(float2 uv, half kind, out half tint, out float height, out half gloss, out half cavity)
             {
                 tint = 1.0;
                 height = 0.0;
@@ -131,39 +137,50 @@ Shader "Portfolio/BrickPlastic"
                 // Usure : la brillance varie doucement d'un endroit à l'autre, comme sur un objet manipulé.
                 gloss = 0.9 + 0.2 * Noise(uv * 2.3 + 17.0);
 
-                if (_Surface < 0.5) return;
+                if (kind < 0.5) return;
 
-                if (_Surface < 1.5)
+                if (kind < 1.5)
                 {
-                    // Parquet : lames de 24 cm sur 1,5 m, décalées d'un rang à l'autre.
-                    const float plankWidth = 0.24, plankLength = 1.5;
+                    // Parquet de chêne : lames de 19 cm sur 1,2 m, décalées d'un rang à l'autre, chants biseautés.
+                    const float plankWidth = 0.19, plankLength = 1.2;
                     float row = floor(uv.y / plankWidth);
                     float2 q = float2(uv.x + Hash21(float2(row, 3.1)) * 1.7, uv.y);
-                    float id = Hash21(float2(floor(q.x / plankLength), row));
+                    float plank = floor(q.x / plankLength);
+                    float id = Hash21(float2(plank, row)), id2 = Hash21(float2(row, plank + 9.7));
                     float2 f = float2(frac(q.x / plankLength) * plankLength, frac(q.y / plankWidth) * plankWidth);
                     float edge = min(min(f.x, plankLength - f.x), min(f.y, plankWidth - f.y));
-                    // Joint élargi à la taille d'un pixel et éclairci d'autant : pas de pointillés de loin.
+                    // Biseau élargi à la taille d'un pixel et adouci d'autant : pas de pointillés de loin.
                     float pixel = max(fwidth(uv.x), fwidth(uv.y));
-                    float jointWidth = max(0.007, pixel * 1.6);
-                    float jointDepth = saturate(0.007 / jointWidth);
-                    float joint = lerp(1.0, smoothstep(0.0, jointWidth, edge), jointDepth);
-                    float grain = Noise(float2(q.x * 2.6 + id * 20.0, q.y * 46.0)) * 0.6
-                                  + Noise(float2(q.x * 8.0, q.y * 150.0 + id * 7.0)) * 0.4 * Fine(q.y * 150.0);
-                    tint = (0.9 + 0.2 * id) * (0.93 + 0.14 * grain) * lerp(0.7, 1.0, joint);
-                    height = joint * 0.0025 + grain * 0.0003;
-                    gloss *= lerp(0.5, 1.0, joint) * (0.88 + 0.24 * grain);
-                    cavity = lerp(0.45, 1.0, lerp(1.0, joint, jointDepth));
+                    float bevel = max(0.006, pixel * 1.6);
+                    float jointDepth = saturate(0.006 / bevel);
+                    float joint = lerp(1.0, smoothstep(0.0, bevel, edge), jointDepth);
+                    // Dosse : cernes de croissance en arcs, déformés le long de la lame.
+                    float across = f.y - plankWidth * 0.5;
+                    float warp = Noise(float2(q.x * 0.9 + id * 31.0, id2 * 7.0)) * 0.1
+                                 + Noise(float2(q.x * 3.1, across * 8.0 + id * 5.0)) * 0.02;
+                    float rings = frac(abs(across + warp * 0.6) * (38.0 + id2 * 20.0) + id * 3.0);
+                    float late = smoothstep(0.45, 0.9, rings) * Fine(across * 160.0);
+                    float fibre = Noise(float2(q.x * 6.0, q.y * 220.0 + id * 7.0)) * Fine(q.y * 220.0);
+                    float cloud = Noise(q * float2(0.8, 4.0) + id * 11.0);
+                    tint = (0.82 + 0.3 * id) * (0.93 + 0.1 * cloud) * (1.0 - 0.17 * late) * (0.95 + 0.08 * fibre)
+                           * lerp(0.5, 1.0, joint);
+                    // Chaque lame à sa hauteur, à peine : la lumière rasante et les reflets accrochent les biseaux.
+                    height = joint * (0.003 + id2 * 0.0005) + late * 0.00025 + fibre * 0.0002;
+                    gloss *= lerp(0.45, 1.0, joint) * (0.85 + 0.2 * fibre) * (1.0 - 0.15 * late);
+                    cavity = lerp(0.38, 1.0, lerp(1.0, joint, jointDepth));
                 }
-                else if (_Surface < 2.5)
+                else if (kind < 2.5)
                 {
-                    // Bois des meubles : veinage étiré dans la longueur.
-                    float grain = Noise(float2(uv.x * 3.5, uv.y * 60.0)) * 0.6
-                                  + Noise(float2(uv.x * 10.0, uv.y * 170.0)) * 0.4 * Fine(uv.y * 170.0);
-                    tint = 0.92 + 0.16 * grain;
-                    height = grain * 0.0003;
-                    gloss *= 0.86 + 0.28 * grain;
+                    // Bois des meubles : cernes ondulés étirés dans la longueur, fibres et pores fins.
+                    float warp = Noise(float2(uv.x * 0.7, uv.y * 2.0)) * 0.35 + Noise(float2(uv.x * 2.2, uv.y * 6.0)) * 0.08;
+                    float rings = frac((uv.y + warp * 0.12) * 32.0);
+                    float late = smoothstep(0.5, 0.92, rings) * Fine(uv.y * 128.0);
+                    float fibre = Noise(float2(uv.x * 10.0, uv.y * 170.0)) * Fine(uv.y * 170.0);
+                    tint = (0.92 + 0.1 * Noise(uv * 1.3)) * (1.0 - 0.18 * late) * (0.95 + 0.08 * fibre);
+                    height = late * 0.0004 + fibre * 0.0003;
+                    gloss *= (0.85 + 0.25 * fibre) * (1.0 - 0.2 * late);
                 }
-                else if (_Surface < 3.5)
+                else if (kind < 3.5)
                 {
                     // Tissu : trame croisée et légères variations de teinte.
                     float2 w = uv * 70.0;
@@ -174,12 +191,47 @@ Shader "Portfolio/BrickPlastic"
                     gloss *= 0.75;
                     cavity = 0.9 + 0.1 * saturate(weave * 0.5 + 0.5);
                 }
-                else
+                else if (kind < 4.5)
                 {
-                    // Peinture murale : grandes nuances douces et grain fin.
+                    // Enduit mural : nuances de rouleau, grain de plâtre en relief et quelques coups de taloche.
                     float cloud = Noise(uv * 1.1) * 0.6 + Noise(uv * 3.7) * 0.4;
                     float grain = (Noise(uv * 120.0) - 0.5) * Fine(uv.x * 120.0);
-                    tint = 0.955 + 0.075 * cloud + 0.03 * grain;
+                    float trowel = Noise(float2(uv.x * 6.0 + uv.y * 2.0, uv.y * 9.0));
+                    tint = 0.93 + 0.11 * cloud + 0.05 * grain + 0.04 * (trowel - 0.5);
+                    height = grain * 0.0012 + trowel * 0.0008;
+                    gloss *= 0.8 + 0.3 * cloud;
+                }
+                else if (kind > 5.5 && kind < 6.5)
+                {
+                    // Plastique ABS des briques : brillant, avec des traces de doigts qui troublent les reflets
+                    // et une teinte à peine inégale d'une pièce à l'autre.
+                    float smudge = Noise(uv * 18.0) * 0.6 + Noise(uv * 55.0) * 0.4 * Fine(uv.x * 55.0);
+                    tint = 0.985 + 0.03 * Noise(uv * 7.0);
+                    gloss *= 0.8 + 0.32 * smudge;
+                }
+                else if (kind > 6.5)
+                {
+                    // Tapis : poils serrés en touffes, nuances de laine et léger foulage là où l'on marche.
+                    float2 w = uv * 160.0;
+                    float tuft = Noise(w) * Fine(w.x) + Noise(w * 2.3 + 5.0) * 0.5 * Fine(w.x * 2.3);
+                    float cloud = Noise(uv * 3.0) * 0.6 + Noise(uv * 11.0) * 0.4;
+                    tint = 0.88 + 0.14 * cloud + 0.07 * (tuft - 0.6);
+                    height = tuft * 0.0012 + cloud * 0.0005;
+                    gloss *= 0.5;
+                    cavity = 0.78 + 0.22 * saturate(tuft);
+                }
+                else
+                {
+                    // Mousse acoustique : pyramides de 12 cm, chaque face éclairée selon son orientation.
+                    const float tile = 0.12;
+                    float2 f = frac(uv / tile) - 0.5;
+                    float pyramid = 1.0 - 2.0 * max(abs(f.x), abs(f.y));
+                    // Faces haute et droite plus claires, basse et gauche plus sombres : relief sans géométrie.
+                    float facing = abs(f.x) > abs(f.y) ? (f.x > 0.0 ? 1.08 : 0.82) : (f.y > 0.0 ? 1.15 : 0.72);
+                    tint = lerp(1.0, facing, Fine(uv.x / tile * 8.0)) * (0.9 + 0.1 * pyramid);
+                    height = pyramid * 0.004;
+                    gloss *= 0.4;
+                    cavity = 0.6 + 0.4 * pyramid;
                 }
 
                 tint = lerp(1.0, tint, _SurfaceStrength);
@@ -236,7 +288,31 @@ Shader "Portfolio/BrickPlastic"
                 float height;
                 half gloss;
                 half cavity;
-                SurfacePattern(uv, tint, height, gloss, cavity);
+                SurfacePattern(uv, _Surface, tint, height, gloss, cavity);
+
+                // Nuancier du modèle : ses teintes bois (orangé à brun, assez saturées) deviennent du vrai bois veiné.
+                half3 rawMap = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
+                half wood = 0;
+                if (_WoodFromMap > 0.5)
+                {
+                    half high = max(rawMap.r, max(rawMap.g, rawMap.b)), low = min(rawMap.r, min(rawMap.g, rawMap.b));
+                    half hue = (rawMap.g - rawMap.b) / max(high - low, 1e-4) / 6.0;
+                    half saturation = (high - low) / max(high, 1e-4);
+                    // Orangés, beiges (bois clair) et bruns sombres (bois foncé) ; les rouges vifs restent peints.
+                    half warm = max(smoothstep(0.03, 0.055, hue), 1.0 - smoothstep(0.4, 0.5, high));
+                    wood = rawMap.r >= high - 1e-3 ? warm * (1.0 - smoothstep(0.12, 0.14, hue)) : 0;
+                    wood *= smoothstep(0.1, 0.22, saturation) * smoothstep(0.1, 0.2, high);
+                    if (wood > 0.001)
+                    {
+                        half woodTint, woodGloss, woodCavity;
+                        float woodHeight;
+                        SurfacePattern(uv, 2, woodTint, woodHeight, woodGloss, woodCavity);
+                        tint = lerp(tint, woodTint, wood);
+                        height = lerp(height, woodHeight, wood);
+                        gloss = lerp(gloss, woodGloss, wood);
+                        cavity = lerp(cavity, woodCavity, wood);
+                    }
+                }
 
                 // Relief : la normale s'incline selon la pente de la hauteur (dérivées écran).
                 float3 dpx = ddx(input.positionWS), dpy = ddy(input.positionWS);
@@ -260,7 +336,7 @@ Shader "Portfolio/BrickPlastic"
 
                 SurfaceData surface = (SurfaceData)0;
                 // Nuancier du modèle, plus ou moins saturé pour s'accorder à l'ambiance de la chambre.
-                half3 map = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
+                half3 map = rawMap;
                 map = lerp(dot(map, half3(0.299, 0.587, 0.114)).xxx, map, _MapSaturation);
                 // Dégradé peint des objets fabriqués par code (uv.y = hauteur relative) : plus sombre en bas,
                 // plus clair en haut, comme le nuancier des modèles ithappy.
@@ -268,7 +344,7 @@ Shader "Portfolio/BrickPlastic"
                 surface.albedo = _BaseColor.rgb * tint * map * shade;
                 surface.metallic = _Metallic;
                 surface.specular = half3(0, 0, 0);
-                surface.smoothness = saturate(_Smoothness * gloss);
+                surface.smoothness = saturate(lerp(_Smoothness, _WoodSmoothness, wood) * gloss);
                 surface.occlusion = cavity;
                 surface.alpha = 1;
             #if defined(_CLEARCOAT)

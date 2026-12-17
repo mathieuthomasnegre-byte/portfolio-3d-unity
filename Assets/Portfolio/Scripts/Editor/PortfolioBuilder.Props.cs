@@ -22,30 +22,56 @@ namespace Portfolio.EditorTools
         {
             GameObject go = Group(null, name, new Vector3(index * RoomSpacing, 0f, 0f));
             RoomController room = go.AddComponent<RoomController>();
-            // Visée un peu au-dessus du centre : la chambre descend dans l'image et laisse de la place au titre.
-            room.cameraAnchor = Group(go.transform, "Ancre caméra", new Vector3(4.9f, 4.95f, -9.9f)).transform;
-            room.lookTarget = Group(go.transform, "Cible caméra", new Vector3(-0.35f, 1.6f, 0.3f)).transform;
+            // Le visiteur est dans la chambre : debout au coin avant droit, à hauteur d'yeux, tourné vers le coin
+            // du fond à gauche. Il voit le mur gauche, la fenêtre du fond et presque tout le sol.
+            room.cameraAnchor = Group(go.transform, "Ancre caméra", new Vector3(3.55f, 1.72f, -3.95f)).transform;
+            room.lookTarget = Group(go.transform, "Cible caméra", new Vector3(-0.95f, 1.05f, 1.25f)).transform;
             return room;
         }
 
-        /// <summary>Sol, socle, mur gauche et mur du fond percé d'une fenêtre (xMin..xMax, yMin..yMax).</summary>
+        /// <summary>
+        /// Chambre en maquette : un socle, le sol et deux murs (gauche, fond percé d'une fenêtre xMin..xMax, yMin..yMax).
+        /// Le mur de droite et le plafond n'existent pas : la caméra regarde la pièce de l'extérieur.
+        /// </summary>
         static void Shell(Transform room, Material wall, Material floor, Material trim,
             float xMin, float xMax, float yMin, float yMax)
         {
             Transform shell = Group(room, "Murs et sol", Vector3.zero).transform;
-            const float height = 4f, zWall = 3.3f;
+            const float height = 4.4f, zWall = 3.3f, FrontZ = -4.4f;
+            float depth = zWall + 0.1f - FrontZ, middle = (zWall + 0.1f + FrontZ) * 0.5f;
 
-            Box(shell, "Sol", new Vector3(0f, -0.15f, 0.1f), new Vector3(8.4f, 0.3f, 6.8f), floor, 0.03f);
-            Box(shell, "Socle", new Vector3(0f, -0.45f, 0.1f), new Vector3(8.8f, 0.3f, 7.2f), Mat("plinth", "#2B2E33", 0.3f), 0.04f);
+            Box(shell, "Sol", new Vector3(0f, -0.15f, middle), new Vector3(8.4f, 0.3f, depth), floor, 0.03f);
+            // Socle sombre sous le plancher : la maquette repose sur une dalle, comme une pièce de collection.
+            Box(shell, "Socle", new Vector3(0.05f, -0.55f, middle - 0.05f), new Vector3(8.6f, 0.5f, depth + 0.1f),
+                Mat("socle", "#24262D", 0.25f), 0.04f);
             // Murs d'un seul tenant, sans arrondi : aucun joint visible entre les panneaux.
-            Mesh side = CachedMesh("wall_left", () => MeshLib.WallWithWindow(-3.3f, 3.3f, height, 0.2f, 0f, 0f, 0f, 0f));
-            Shape(shell, "Mur gauche", side, wall, new Vector3(-4.1f, 0f, 0.1f), new Vector3(0f, -90f, 0f));
+            Mesh side = CachedMesh("wall_side", () => MeshLib.WallWithWindow(-depth * 0.5f, depth * 0.5f, height, 0.2f, 0f, 0f, 0f, 0f));
+            Shape(shell, "Mur gauche", side, wall, new Vector3(-4.1f, 0f, middle), new Vector3(0f, -90f, 0f));
             Mesh back = CachedMesh($"wall_back_{xMin:0.##}_{xMax:0.##}_{yMin:0.##}_{yMax:0.##}",
-                () => MeshLib.WallWithWindow(-4.15f, 4f, height, 0.2f, xMin, xMax, yMin, yMax));
+                () => MeshLib.WallWithWindow(-4.15f, 4.15f, height, 0.2f, xMin, xMax, yMin, yMax));
             Shape(shell, "Mur du fond", back, wall, new Vector3(0f, 0f, zWall));
+            // Chants clairs sur la tranche des murs coupés, comme sur une maquette.
+            Box(shell, "Chant gauche", new Vector3(-4.1f, height + 0.02f, middle), new Vector3(0.24f, 0.04f, depth + 0.04f), trim, 0.01f);
+            Box(shell, "Chant du fond", new Vector3(0.02f, height + 0.02f, zWall), new Vector3(8.44f, 0.04f, 0.24f), trim, 0.01f);
 
-            Box(shell, "Plinthe fond", new Vector3(0f, 0.06f, 3.18f), new Vector3(8f, 0.12f, 0.04f), trim, 0.01f);
-            Box(shell, "Plinthe gauche", new Vector3(-3.98f, 0.06f, 0f), new Vector3(0.04f, 0.12f, 6.4f), trim, 0.01f);
+            // Pièce fermée : la caméra se tient dedans, au coin avant droit. Le mur de droite et le plafond ne portent
+            // pas d'ombre : le soleil entre toujours par la fenêtre et les lampes gardent leur portée.
+            GameObject rightWall = Shape(shell, "Mur droit", side, wall, new Vector3(4.1f, 0f, middle), new Vector3(0f, 90f, 0f));
+            rightWall.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            GameObject ceiling = Box(shell, "Plafond", new Vector3(0f, height + 0.1f, middle), new Vector3(8.4f, 0.2f, depth), trim, 0.01f);
+            ceiling.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            // Plinthes d'un angle à l'autre, jointes dans les coins, jusqu'au bout de chaque mur.
+            const float inner = 4f, plinth = 0.04f;
+            Box(shell, "Plinthe fond", new Vector3(0f, 0.06f, zWall - 0.1f - plinth * 0.5f), new Vector3(inner * 2f, 0.12f, plinth), trim, 0.008f);
+            float plinthLength = zWall - 0.1f - FrontZ;
+            float plinthMiddle = (zWall - 0.1f + FrontZ) * 0.5f;
+            Box(shell, "Plinthe gauche", new Vector3(-inner + plinth * 0.5f, 0.06f, plinthMiddle), new Vector3(plinth, 0.12f, plinthLength), trim, 0.008f);
+            Box(shell, "Plinthe droite", new Vector3(inner - plinth * 0.5f, 0.06f, plinthMiddle), new Vector3(plinth, 0.12f, plinthLength), trim, 0.008f);
+            // Corniche au raccord des murs et du plafond, comme dans un appartement ancien.
+            Box(shell, "Corniche fond", new Vector3(0f, height - 0.05f, zWall - 0.1f - 0.04f), new Vector3(inner * 2f, 0.1f, 0.08f), trim, 0.02f);
+            Box(shell, "Corniche gauche", new Vector3(-inner + 0.04f, height - 0.05f, plinthMiddle), new Vector3(0.08f, 0.1f, plinthLength), trim, 0.02f);
+            Box(shell, "Corniche droite", new Vector3(inner - 0.04f, height - 0.05f, plinthMiddle), new Vector3(0.08f, 0.1f, plinthLength), trim, 0.02f);
 
             float cx = (xMin + xMax) * 0.5f, cy = (yMin + yMax) * 0.5f, w = xMax - xMin, h = yMax - yMin;
             Box(shell, "Cadre haut", new Vector3(cx, yMax, zWall), new Vector3(w + 0.14f, 0.07f, 0.26f), trim, 0.01f);
@@ -54,10 +80,59 @@ namespace Portfolio.EditorTools
             Box(shell, "Cadre droit", new Vector3(xMax, cy, zWall), new Vector3(0.07f, h, 0.26f), trim, 0.01f);
             Box(shell, "Montant", new Vector3(cx, cy, zWall), new Vector3(0.04f, h, 0.05f), trim, 0.01f);
             Box(shell, "Traverse", new Vector3(cx, cy + h * 0.12f, zWall), new Vector3(w, 0.04f, 0.05f), trim, 0.01f);
+
+            // Carreau du bas côté centre de la pièce : le vaisseau passe par là pour changer de chambre.
+            RoomController controller = room.GetComponent<RoomController>();
+            float rail = cy + h * 0.12f, paneX = cx > 0f ? (xMin + cx) * 0.5f : (cx + xMax) * 0.5f;
+            controller.windowPane = Group(room, "Carreau de passage", new Vector3(paneX, (yMin + rail) * 0.5f, zWall - 0.1f)).transform;
+            controller.windowPaneSize = new Vector2(w * 0.5f - 0.06f, rail - yMin - 0.06f);
+        }
+
+        /// <summary>
+        /// Rubans LED en haut des deux murs, et deux lumières de la même couleur qui teintent la pièce
+        /// (l'ambiance néon des chambres de joueur).
+        /// </summary>
+        static void Neon(Transform room, string name, string hex, float glow, float lightIntensity)
+        {
+            Transform strip = Group(room, "Rubans LED", Vector3.zero).transform;
+            // Vue depuis l'intérieur, les rubans sont tout près de l'œil : lueur tenue sous le seuil d'éblouissement.
+            Material led = Mat("led_" + name, hex, 0.4f, 0f, hex, glow * 0.45f);
+            Box(strip, "Ruban gauche", new Vector3(-3.985f, 4.28f, -0.5f), new Vector3(0.03f, 0.04f, 7.6f), led, 0.01f);
+            Box(strip, "Ruban du fond", new Vector3(-0.1f, 4.28f, 3.185f), new Vector3(7.8f, 0.04f, 0.03f), led, 0.01f);
+            Box(strip, "Ruban bas gauche", new Vector3(-3.97f, 0.16f, -0.5f), new Vector3(0.03f, 0.025f, 7.4f), led, 0.01f);
+            PointLight(strip, "Néon gauche", new Vector3(-3.4f, 3.9f, -0.4f), hex, lightIntensity, 6.5f);
+            PointLight(strip, "Néon du fond", new Vector3(-0.6f, 3.9f, 2.6f), hex, lightIntensity, 6.5f);
+        }
+
+        /// <summary>
+        /// Rangée de cadres rétroéclairés au mur du fond, comme les cadres violets du Fnatic Gameroom :
+        /// un liseré lumineux autour d'un fond sombre.
+        /// </summary>
+        static void GlowFrames(Transform room, string name, Vector3 first, float spacing, int count, Vector2 size, string glowHex,
+            float glow, Material inner)
+        {
+            Transform row = Group(room, name, first).transform;
+            Material edge = Mat("frame_glow_" + glowHex, glowHex, 0.4f, 0f, glowHex, glow);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 p = new Vector3(i * spacing, 0f, 0f);
+                Box(row, "Liseré", p, new Vector3(size.x + 0.06f, size.y + 0.06f, 0.02f), edge, 0.008f);
+                Box(row, "Cadre", p + new Vector3(0f, 0f, -0.012f), new Vector3(size.x, size.y, 0.02f), inner, 0.006f);
+            }
+        }
+
+        /// <summary>Applique murale lumineuse (lanterne néon) et sa lumière colorée, posée sur le mur gauche.</summary>
+        static void Lantern(Transform room, Vector3 position, string hex, float glow, float intensity)
+        {
+            Transform lantern = Group(room, "Applique néon", position).transform;
+            Box(lantern, "Socle", new Vector3(0.03f, 0f, 0f), new Vector3(0.06f, 0.42f, 0.2f), Mat("lantern_base", "#2A2B33", 0.4f), 0.01f);
+            Box(lantern, "Verre", new Vector3(0.1f, 0f, 0f), new Vector3(0.12f, 0.34f, 0.16f), Mat("lantern_" + hex, hex, 0.5f, 0f, hex, glow), 0.02f);
+            PointLight(lantern, "Lueur", new Vector3(0.5f, 0f, 0f), hex, intensity, 4.5f);
         }
 
         static void Sky(Transform room, string name, float xMin, float xMax, float yMin, float yMax,
-            string top, string bottom, string disc, float discBoost, Vector2 discPosition, float discSize, float stars, float intensity)
+            string top, string bottom, string disc, float discBoost, Vector2 discPosition, float discSize, float stars, float intensity,
+            SkyScene scene = default)
         {
             var material = new Material(skyShader) { name = name };
             material.SetColor("_Top", Hex(top));
@@ -67,12 +142,85 @@ namespace Portfolio.EditorTools
             material.SetFloat("_DiscSize", discSize);
             material.SetFloat("_Stars", stars);
             material.SetFloat("_Intensity", intensity);
-            Register(name, material);
 
             // Le ciel déborde un peu de la fenêtre mais reste caché derrière le mur du fond.
             float x0 = Mathf.Max(xMin - 0.7f, -3.95f), x1 = Mathf.Min(xMax + 0.7f, 3.95f);
             float y0 = Mathf.Max(yMin - 0.7f, 0.1f), y1 = Mathf.Min(yMax + 0.7f, 3.9f);
+
+            // Paysage derrière la vitre : l'horizon passe au premier quart de la fenêtre.
+            material.SetFloat("_Scene", scene.kind);
+            material.SetVector("_Size", new Vector4(x1 - x0, y1 - y0, 0f, 0f));
+            material.SetFloat("_Horizon", yMin + 0.22f * (yMax - yMin) - y0);
+            if (scene.kind > 0)
+            {
+                material.SetColor("_FarColor", Hex(scene.far));
+                material.SetColor("_NearColor", Hex(scene.near));
+                material.SetColor("_LightColor", Hex(scene.lights ?? "#000000") * scene.lightBoost);
+                material.SetFloat("_Clouds", scene.clouds);
+                material.SetColor("_CloudColor", Hex(scene.cloudColor ?? "#FFFFFF"));
+            }
+            Register(name, material);
+
             ScreenQuad(room, "Ciel", new Vector3((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, 3.8f), x1 - x0, y1 - y0, material);
+        }
+
+        /// <summary>
+        /// Paysage peint sur le ciel : 1 collines et arbres, 2 ville de nuit, 3 ville au couchant.
+        /// Couleurs du plan lointain, du plan proche, des fenêtres allumées et des nuages.
+        /// </summary>
+        struct SkyScene
+        {
+            public int kind;
+            public string far, near, lights, cloudColor;
+            public float lightBoost, clouds;
+        }
+
+        /// <summary>Image du dossier Images (photos LinkedIn, captures des projets) ; null si elle manque.</summary>
+        static Texture2D Picture(string file)
+        {
+            string path = Root + "/Images/" + file;
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer && (importer.maxTextureSize != 1024 || importer.wrapMode != TextureWrapMode.Clamp))
+            {
+                importer.maxTextureSize = 1024;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (!texture) Debug.LogWarning("[Portfolio] Image introuvable : " + path);
+            return texture;
+        }
+
+        /// <summary>Tirage photo : la matière plastique des objets, sans dégradé, avec l'image en couleur de base.</summary>
+        static Material PhotoMat(string name, Texture2D image)
+        {
+            if (materials.TryGetValue(name, out Material existing)) return existing;
+            var material = new Material(plasticShader) { name = name };
+            material.SetColor("_BaseColor", Color.white);
+            material.SetTexture("_BaseMap", image);
+            material.SetFloat("_Smoothness", 0.35f);
+            material.SetFloat("_Metallic", 0f);
+            material.SetFloat("_RimStrength", 0f);
+            material.SetFloat("_Gradient", 0f);
+            // Tirage sous verre : la photo reste lisible, la vitre renvoie un léger reflet de la pièce.
+            ClearCoat(material, 0.35f, 0.95f);
+            return Register(name, material);
+        }
+
+        /// <summary>
+        /// Photo encadrée, face à -z du groupe (yaw 0 : mur du fond ; yaw -90 : mur gauche).
+        /// « width » est la largeur de l'image ; sa hauteur suit les proportions de la photo.
+        /// </summary>
+        static GameObject PhotoFrame(Transform parent, string name, Vector3 position, float yaw, float width, Texture2D image,
+            Material frame, float border = 0.035f, Vector3? tilt = null)
+        {
+            GameObject group = Group(parent, name, position, new Vector3(0f, yaw, 0f) + (tilt ?? Vector3.zero));
+            if (!image) return group;
+            float height = width * image.height / image.width;
+            Box(group.transform, "Cadre", new Vector3(0f, 0f, 0.012f), new Vector3(width + border * 2f, height + border * 2f, 0.03f), frame,
+                Mathf.Min(border * 0.5f, 0.012f));
+            ScreenQuad(group.transform, "Photo", new Vector3(0f, 0f, -0.0045f), width, height, PhotoMat("photo_" + image.name, image));
+            return group;
         }
 
         static void Shafts(Transform room, string name, float xMin, float xMax, float yMin, float yMax,
@@ -87,6 +235,43 @@ namespace Portfolio.EditorTools
             Mesh mesh = CachedMesh(name + "_shafts",
                 () => MeshLib.LightShafts(xMin + 0.05f, xMax - 0.05f, yMin + 0.1f, yMax - 0.1f, 3.2f, sunDirection, 6));
             Shape(room, "Rayons de lumière", mesh, material, Vector3.zero, null, false);
+        }
+
+        /// <summary>
+        /// Deux rideaux à plis ronds encadrant la fenêtre du fond (xMin..xMax, yMin..yMax), retenus par des embrasses,
+        /// sur une tringle à pommeaux. « outside » : débord de chaque rideau au-delà du tableau de la fenêtre ;
+        /// « drop » : longueur sous l'appui.
+        /// </summary>
+        static void Curtains(Transform room, float xMin, float xMax, float yMin, float yMax, float width, float outside,
+            float drop, Material fabric, Material rod, Material tie)
+        {
+            Transform t = Group(room, "Rideaux", Vector3.zero).transform;
+            const float z = 3.1f, tieHeight = 0.38f, gather = 0.42f;
+            float rodY = yMax + 0.22f, bottom = yMin - drop, height = rodY - 0.03f - bottom;
+            Mesh Panel(int side) => CachedMesh($"curtain_{width:0.##}_{height:0.##}_{side}",
+                () => MeshLib.Curtain(width, height, 5, 0.032f, 0.022f, tieHeight, gather, side));
+
+            float leftCenter = xMin - outside + width * 0.5f;
+            float rightCenter = Mathf.Min(xMax + outside, 3.95f) - width * 0.5f;
+            Shape(t, "Rideau gauche", Panel(-1), fabric, new Vector3(leftCenter, bottom, z));
+            Shape(t, "Rideau droit", Panel(1), fabric, new Vector3(rightCenter, bottom, z));
+
+            // Embrasses : un anneau de tissu aplati autour de l'étoffe resserrée, côté mur.
+            float tieY = bottom + tieHeight * height, gathered = width * gather;
+            foreach (int side in new[] { -1, 1 })
+            {
+                float x = (side < 0 ? leftCenter : rightCenter) + side * (width - gathered) * 0.5f;
+                GameObject band = Ring(t, "Embrasse", new Vector3(x, tieY, z), gathered * 0.5f + 0.02f, 0.02f, tie);
+                band.transform.localScale = new Vector3(1f, 1.6f, 0.5f);
+            }
+
+            float x0 = Mathf.Max(xMin - outside - 0.12f, -3.85f), x1 = Mathf.Min(xMax + outside + 0.12f, 3.85f);
+            Cyl(t, "Tringle", new Vector3(x1, rodY, z), 0.02f, x1 - x0, rod, new Vector3(0f, 0f, 90f), 16);
+            foreach (float x in new[] { x0, x1 })
+            {
+                Ball(t, "Pommeau", new Vector3(x + (x < 0.5f * (x0 + x1) ? -0.04f : 0.04f), rodY, z), Vector3.one * 0.075f, rod);
+                Cyl(t, "Support", new Vector3(x, rodY, z), 0.012f, 3.2f - z, rod, new Vector3(90f, 0f, 0f), 10);
+            }
         }
 
         static void Dust(Transform room, string name, Vector3 center, Vector3 size, string hex)
@@ -157,11 +342,15 @@ namespace Portfolio.EditorTools
             material.SetColor("_BaseColor", Hex(tintHex));
             material.SetTexture("_BaseMap", swatch);
             material.SetFloat("_MapSaturation", saturation);
-            material.SetFloat("_Smoothness", 0.28f);
+            material.SetFloat("_Smoothness", 0.16f);
             material.SetFloat("_Metallic", 0f);
             material.SetFloat("_RimStrength", 0f);
-            // Laque légère du mobilier : reflets doux de la pièce sur les plateaux et les façades.
-            ClearCoat(material, 0.25f, 0.75f);
+            // Fini peint à la main, mat et légèrement granuleux : les meubles perdent leur aspect de plastique laqué.
+            material.SetFloat("_Surface", 4f);
+            material.SetFloat("_SurfaceStrength", 0.7f);
+            // Les pièces en bois du nuancier (plateaux, pieds, cadres) prennent un vrai veinage sous un vernis satiné.
+            material.SetFloat("_WoodFromMap", 1f);
+            material.SetFloat("_WoodSmoothness", 0.4f);
             return Register(name, material);
         }
 
@@ -456,20 +645,73 @@ namespace Portfolio.EditorTools
             return ship;
         }
 
-        static void ScatterBricks(Transform parent, Vector3 center, float radiusX, float radiusZ, int count, float tumble)
+        /// <summary>
+        /// Briques éparpillées dans un rectangle (demi-côtés halfX, halfZ autour de center) : chacune tient entière dans
+        /// le rectangle, aucune ne traverse sa voisine ni ce que « blocked » signale (point local du parent).
+        /// Une brique inclinée est soulevée d'autant : elle ne s'enfonce pas dans son support.
+        /// </summary>
+        static void ScatterBricks(Transform parent, Vector3 center, float halfX, float halfZ, int count, float tumble,
+            System.Func<Vector3, bool> blocked = null)
         {
             Material[] colors =
             {
                 Mat("brick_grey", "#9A9FA5", 0.5f), Mat("brick_white", "#E4E0D6", 0.5f), Mat("brick_red", "#B5574F", 0.5f),
                 Mat("brick_blue", "#5F7F9E", 0.5f), Mat("brick_dark", "#444A52", 0.5f), Mat("brick_yellow", "#D6B75E", 0.5f)
             };
+            var placed = new List<(Vector2 center, Vector2 half, float yaw)>();
             for (int i = 0; i < count; i++)
             {
                 int width = random.Next(1, 3), depth = random.Next(1, 3) * 2;
-                GameObject brick = Brick(parent, 0, 0, 0, width, depth, colors[random.Next(colors.Length)]);
-                brick.transform.localPosition = center + new Vector3(Rand(-radiusX, radiusX), 0f, Rand(-radiusZ, radiusZ));
-                brick.transform.localEulerAngles = new Vector3(Rand(-tumble, tumble), Rand(0f, 360f), Rand(-tumble, tumble));
+                // Empreinte au sol, avec 6 mm de jeu : deux briques ne se touchent jamais tout à fait.
+                var half = new Vector2(width * Stud * 0.5f + 0.006f, depth * Stud * 0.5f + 0.006f);
+                for (int attempt = 0; attempt < 60; attempt++)
+                {
+                    float yaw = Rand(0f, 360f);
+                    var spot = new Vector2(center.x + Rand(-halfX, halfX), center.z + Rand(-halfZ, halfZ));
+                    if (!Inside(spot, half, yaw, center, halfX, halfZ)) continue;
+                    if (blocked != null && Corners(spot, half, yaw).Exists(c => blocked(new Vector3(c.x, center.y, c.y)))) continue;
+                    if (placed.Exists(p => Overlap(spot, half, yaw, p.center, p.half, p.yaw))) continue;
+                    placed.Add((spot, half, yaw));
+
+                    float tiltX = Rand(-tumble, tumble), tiltZ = Rand(-tumble, tumble);
+                    float lift = Mathf.Sin(Mathf.Max(Mathf.Abs(tiltX), Mathf.Abs(tiltZ)) * Mathf.Deg2Rad) * Mathf.Max(half.x, half.y);
+                    GameObject brick = Brick(parent, 0, 0, 0, width, depth, colors[random.Next(colors.Length)]);
+                    brick.transform.localPosition = new Vector3(spot.x, center.y + lift, spot.y);
+                    brick.transform.localEulerAngles = new Vector3(tiltX, yaw, tiltZ);
+                    break;
+                }
             }
+        }
+
+        /// <summary>Coins d'un rectangle tourné (yaw en degrés, sens de Unity) dans le plan xz.</summary>
+        static List<Vector2> Corners(Vector2 center, Vector2 half, float yaw)
+        {
+            float r = yaw * Mathf.Deg2Rad, cos = Mathf.Cos(r), sin = Mathf.Sin(r);
+            var ax = new Vector2(cos, -sin) * half.x;
+            var az = new Vector2(sin, cos) * half.y;
+            return new List<Vector2> { center + ax + az, center + ax - az, center - ax - az, center - ax + az };
+        }
+
+        static bool Inside(Vector2 spot, Vector2 half, float yaw, Vector3 center, float halfX, float halfZ)
+        {
+            foreach (Vector2 c in Corners(spot, half, yaw))
+                if (Mathf.Abs(c.x - center.x) > halfX || Mathf.Abs(c.y - center.z) > halfZ) return false;
+            return true;
+        }
+
+        /// <summary>Deux rectangles tournés se chevauchent-ils ? (axes séparateurs)</summary>
+        static bool Overlap(Vector2 a, Vector2 halfA, float yawA, Vector2 b, Vector2 halfB, float yawB)
+        {
+            List<Vector2> ca = Corners(a, halfA, yawA), cb = Corners(b, halfB, yawB);
+            var axes = new[] { ca[0] - ca[1], ca[1] - ca[2], cb[0] - cb[1], cb[1] - cb[2] };
+            foreach (Vector2 axis in axes)
+            {
+                float minA = float.MaxValue, maxA = float.MinValue, minB = float.MaxValue, maxB = float.MinValue;
+                foreach (Vector2 c in ca) { float d = Vector2.Dot(c, axis); minA = Mathf.Min(minA, d); maxA = Mathf.Max(maxA, d); }
+                foreach (Vector2 c in cb) { float d = Vector2.Dot(c, axis); minB = Mathf.Min(minB, d); maxB = Mathf.Max(maxB, d); }
+                if (maxA < minB || maxB < minA) return false;
+            }
+            return true;
         }
 
         /// <summary>Cadre en pixels : avatar abstrait et symétrique, façon identicon (aucune collection existante copiée).</summary>

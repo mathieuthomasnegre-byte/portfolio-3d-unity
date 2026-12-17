@@ -17,14 +17,14 @@ namespace Portfolio.EditorTools
             room.chapter = "CHAPITRE 1 SUR 3";
             room.title = "L'enfant qui construit";
             room.subtitle = "Assemble le vaisseau, pièce par pièce.";
-            room.nextLabel = "Grandir  →";
+            room.nextLabel = "Grandir";
             room.sunDirection = new Vector3(0.36f, -0.72f, -0.6f);
             room.sunColor = Hex("#FFE2B0");
             room.sunIntensity = 1.4f;
             room.ambientSky = Hex("#9FB7C9");
             room.ambientEquator = Hex("#94887A");
             room.ambientGround = Hex("#6E5F50");
-            room.backgroundColor = Hex("#4E5A66");
+            room.backgroundColor = Hex("#1E252E");
 
             cute = CuteMat("cute_r1", "#F7F3EE", 0.92f);
             Material wall = Mat("r1_wall", "#BCDCD2", 0.1f), floor = Mat("r1_floor", "#C6B292", 0.3f),
@@ -32,18 +32,18 @@ namespace Portfolio.EditorTools
                 woodLight = Mat("cute_wood_light", CuteWoodLight, 0.3f), woodDark = Mat("cute_wood_dark", CuteWoodDark, 0.3f);
             const float wx0 = -1.7f, wx1 = 1f, wy0 = 1.25f, wy1 = 3.05f;
             Shell(t, wall, floor, trim, wx0, wx1, wy0, wy1);
-            Sky(t, "r1_sky", wx0, wx1, wy0, wy1, "#7FB6E6", "#FCE3BC", "#FFF2D0", 2f, new Vector2(0.4f, 0.62f), 0.05f, 0f, 0.85f);
+            Neon(t, "r1", "#5FD3E0", 1.8f, 0.45f);
+            Sky(t, "r1_sky", wx0, wx1, wy0, wy1, "#7FB6E6", "#FCE3BC", "#FFF2D0", 2f, new Vector2(0.4f, 0.62f), 0.05f, 0f, 0.85f,
+                new SkyScene { kind = 1, far = "#9CB8CC", near = "#6E9C6A", clouds = 0.85f, cloudColor = "#FFFFFF" });
             Shafts(t, "r1", wx0, wx1, wy0, wy1, room.sunDirection, "#FFE3B0", 0.18f);
             Dust(t, "r1", new Vector3(-0.2f, 1.4f, 1.1f), new Vector3(3.2f, 2.4f, 3.2f), "#FFE9C4");
             PointLight(t, "Lumière d'ambiance", new Vector3(1.2f, 2.8f, -1f), "#FFE8CC", 3.2f, 9f, true);
             // Le soleil rebondit sur le parquet et réchauffe le bas des murs et des meubles.
             PointLight(t, "Rebond du soleil", new Vector3(0.9f, 1.1f, 0.4f), "#F2CFA0", 0.9f, 5f);
 
-            // Rideaux
-            Material curtain = Mat("r1_curtain", "#F3E3C4", 0.05f);
-            Box(t, "Rideau gauche", new Vector3(-2.02f, 2.1f, 3.1f), new Vector3(0.36f, 2.1f, 0.08f), curtain, 0.038f);
-            Box(t, "Rideau droit", new Vector3(1.32f, 2.1f, 3.1f), new Vector3(0.36f, 2.1f, 0.08f), curtain, 0.038f);
-            Cyl(t, "Tringle", new Vector3(1.6f, 3.2f, 3.08f), 0.02f, 3.9f, woodDark, new Vector3(0f, 0f, 90f), 12);
+            // Rideaux corail, de la famille de la literie ; embrasses jaunes comme les jouets, tringle du bois du lit.
+            Curtains(t, wx0, wx1, wy0, wy1, 0.8f, 0.32f, 0.4f, Mat("r1_curtain", "#F8B5A8", 0.12f), woodDark,
+                Mat("tie_" + CuteYellow, CuteYellow, 0.3f));
 
             // Tapis de dalles en mousse (esprit salle de jeux) et table de jeu
             PuzzleMat(t, new Vector3(0.7f, 0f, -0.6f), 4, 3, 0.95f, new[] { "#6FA8E8", "#FFD36B", "#7CCB8E", "#F28C82" });
@@ -56,7 +56,14 @@ namespace Portfolio.EditorTools
             GameObject ship = BuildShip(t, new Vector3(0.7f, tableTop, -0.6f), 140f, 1f, out GameObject[] stages, out GameObject glow);
             Floaty floaty = ship.AddComponent<Floaty>();
             Light engineLight = PointLight(ship.transform, "Lumière des réacteurs", new Vector3(0f, 0.15f, -0.7f), "#F0C27A", 1.5f, 2.2f);
-            ScatterBricks(table, new Vector3(0.52f, tableTop + 0.004f, 0.42f), 0.14f, 0.12f, 5, 0f);
+            // Briques restées sur la table, autour du vaisseau : jamais sous ses ailes ni hors du plateau.
+            Transform shipFrame = ship.transform;
+            ScatterBricks(table, new Vector3(0f, tableTop + 0.004f, 0f), 0.85f, 0.85f, 5, 0f, p =>
+            {
+                if (new Vector2(p.x, p.z).magnitude > 0.82f) return true;
+                Vector3 s = shipFrame.InverseTransformPoint(table.TransformPoint(p));
+                return (Mathf.Abs(s.x) < 0.68f && s.z > -0.3f && s.z < 0.14f) || (Mathf.Abs(s.x) < 0.22f && s.z > -0.54f && s.z < 0.7f);
+            });
 
             // Bac de briques
             GameObject bin = Group(t, "Bac de briques", new Vector3(-1.4f, 0f, -1.75f), new Vector3(0f, 18f, 0f));
@@ -66,10 +73,11 @@ namespace Portfolio.EditorTools
             Box(bin.transform, "Paroi arrière", new Vector3(0f, 0.17f, 0.255f), new Vector3(0.76f, 0.3f, 0.05f), binColor, 0.022f);
             Box(bin.transform, "Paroi gauche", new Vector3(-0.355f, 0.17f, 0f), new Vector3(0.05f, 0.3f, 0.56f), binColor, 0.022f);
             Box(bin.transform, "Paroi droite", new Vector3(0.355f, 0.17f, 0f), new Vector3(0.05f, 0.3f, 0.56f), binColor, 0.022f);
-            ScatterBricks(bin.transform, new Vector3(0f, 0.06f, 0f), 0.22f, 0.15f, 9, 25f);
-            ScatterBricks(bin.transform, new Vector3(0f, 0.16f, 0f), 0.19f, 0.12f, 7, 30f);
+            // Deux couches de briques dans le bac, sans traverser les parois ni la couche du dessous.
+            ScatterBricks(bin.transform, new Vector3(0f, 0.04f, 0f), 0.32f, 0.22f, 7, 6f);
+            ScatterBricks(bin.transform, new Vector3(0f, 0.195f, 0f), 0.3f, 0.2f, 5, 6f);
             Transform binOrigin = Group(bin.transform, "Départ des briques", new Vector3(0f, 0.4f, 0f)).transform;
-            ScatterBricks(t, new Vector3(-0.6f, 0.045f, -1.6f), 0.3f, 0.25f, 5, 0f);
+            ScatterBricks(t, new Vector3(-0.6f, 0.04f, -1.6f), 0.34f, 0.27f, 5, 0f);
 
             // Notice de montage
             GameObject booklet = Group(t, "Notice de montage", new Vector3(2.4f, 0.045f, -1.8f), new Vector3(0f, 24f, 0f));
@@ -168,23 +176,23 @@ namespace Portfolio.EditorTools
             room.steps = new[]
             {
                 Step("Tout commence par une brique",
-                    "Enfant, j'ai toujours aimé **créer**. Un bac de pièces, une idée, et je pouvais y passer des heures. "
-                    + "Les **Lego** m'ont appris à **construire** quelque chose à partir de rien.",
+                    "Enfant, j'ai toujours aimé **q:créer**. Un bac de pièces, une idée, et je pouvais y passer des heures. "
+                    + "Les **e:Lego** m'ont appris à **q:construire** quelque chose à partir de rien.",
                     "Poser les premières briques", bin, new[] { stages[0] }, true, binOrigin),
                 Step("Suivre le plan, étape par étape",
-                    "Mes sets **Star Wars** m'ont appris à suivre une notice jusqu'au bout : de la **patience** et de la **rigueur** "
+                    "Mes sets **e:Star Wars** m'ont appris à suivre une notice jusqu'au bout : de la **q:patience** et de la **q:rigueur** "
                     + "avant le résultat.",
                     "Monter les ailes", booklet, new[] { stages[1] }, true, binOrigin),
                 Step("La natation",
-                    "J'ai **nagé** pendant la plus grande partie de mon enfance, à un **très bon niveau**. "
-                    + "L'**endurance** et la **régularité** viennent de là.",
+                    "J'ai **e:nagé** pendant la plus grande partie de mon enfance, à un **q:très bon niveau**. "
+                    + "L'**q:endurance** et la **q:régularité** viennent de là.",
                     "Assembler le fuselage", swim, new[] { stages[2] }, true, binOrigin),
                 Step("Trouver son sport",
-                    "**Football**, **rugby**, **tennis** : j'ai essayé plusieurs sports avant de trouver ceux qui me correspondent. "
+                    "**e:Football**, **e:rugby**, **e:tennis** : j'ai essayé plusieurs sports avant de trouver ceux qui me correspondent. "
                     + "Chacun m'a appris quelque chose.",
                     "Fixer les réacteurs", balls, new[] { stages[3] }, true, binOrigin),
                 Step("Création terminée",
-                    "Dernière pièce posée : le vaisseau est prêt à décoller. Le plaisir de voir **une idée devenir réelle** "
+                    "Dernière pièce posée : le vaisseau est prêt à décoller. Le plaisir de voir **q:une idée devenir réelle** "
                     + "ne m'a plus quitté. La chambre, elle, va bientôt changer.",
                     "Poser le cockpit", ship, new[] { stages[4] }, true, binOrigin)
             };
@@ -212,14 +220,15 @@ namespace Portfolio.EditorTools
             room.chapter = "CHAPITRE 2 SUR 3";
             room.title = "L'ado qui explore";
             room.subtitle = "Allume les écrans, un par un.";
-            room.nextLabel = "Devenir adulte  →";
+            room.nextLabel = "Devenir adulte";
             room.sunDirection = new Vector3(-0.25f, -0.8f, -0.55f);
             room.sunColor = Hex("#8E9BE0");
-            room.sunIntensity = 0.5f;
-            room.ambientSky = Hex("#4B4880");
-            room.ambientEquator = Hex("#3E3A66");
-            room.ambientGround = Hex("#2A2540");
-            room.backgroundColor = Hex("#1A1830");
+            // Nuit, mais pas noir complet : la lune et les néons laissent lire chaque meuble.
+            room.sunIntensity = 0.68f;
+            room.ambientSky = Hex("#5D5B86");
+            room.ambientEquator = Hex("#4C4A6C");
+            room.ambientGround = Hex("#38344C");
+            room.backgroundColor = Hex("#0E0C1A");
 
             // Chambre de nuit : les couleurs vives du paquet sont assourdies et tirées vers le bleu.
             cute = CuteMat("cute_r2", "#B4B9CE", 0.72f);
@@ -228,13 +237,20 @@ namespace Portfolio.EditorTools
                 device = Mat("r2_device", "#59627A", 0.4f), dark = Mat("r2_device_dark", "#343A4A", 0.4f);
             const float wx0 = 1.75f, wx1 = 3.45f, wy0 = 1.4f, wy1 = 3f;
             Shell(t, wall, floor, trim, wx0, wx1, wy0, wy1);
-            Sky(t, "r2_sky", wx0, wx1, wy0, wy1, "#141B2C", "#2E3856", "#E8EEFF", 1.5f, new Vector2(0.6f, 0.66f), 0.04f, 0.9f, 0.95f);
+            Neon(t, "r2", "#B26BFF", 3f, 1.05f);
+            Sky(t, "r2_sky", wx0, wx1, wy0, wy1, "#141B2C", "#2E3856", "#E8EEFF", 1.5f, new Vector2(0.6f, 0.66f), 0.04f, 0.9f, 0.95f,
+                new SkyScene { kind = 2, far = "#1F2742", near = "#0D1120", lights = "#FFD58A", lightBoost = 1.6f });
             Shafts(t, "r2", wx0, wx1, wy0, wy1, room.sunDirection, "#A9BDE8", 0.06f);
-            PointLight(t, "Lumière d'ambiance", new Vector3(1.2f, 2.9f, -0.8f), "#7E78C8", 3.2f, 9f, true);
+            // Rideaux prune, de la couleur de la couette ; ils s'arrêtent au-dessus de l'enceinte posée au sol.
+            Curtains(t, wx0, wx1, wy0, wy1, 0.7f, 0.25f, 0.3f, Mat("r2_curtain", "#6A4E93", 0.12f), dark,
+                Mat("tie_r2", "#B07AB8", 0.3f));
+            // Plus forte et plus large qu'avant : elle débouche les coins sans casser l'ambiance de nuit
+            // (pas de lampe en plus : la chambre est déjà à la limite de lumières par objet).
+            PointLight(t, "Lumière d'ambiance", new Vector3(0.4f, 3.2f, -0.2f), "#8C86D6", 4.6f, 10.5f, true);
 
             Transform rug = Group(t, "Tapis", new Vector3(0.2f, 0f, -0.7f)).transform;
             Slab(rug, "Bord", Vector3.zero, 3.9f, 2.6f, 0.03f, 0.35f, Mat("r2_rug", "#3C4352", 0.05f));
-            Slab(rug, "Centre", Vector3.zero, 3.4f, 2.1f, 0.034f, 0.22f, Mat("r2_rug_light", "#48526A", 0.05f));
+            Slab(rug, "Centre", Vector3.zero, 3.4f, 2.1f, 0.034f, 0.22f, Mat("r2_rug_light", "#4E4672", 0.05f, 0f, "#9C6BFF", 0.05f));
 
             // Bureau et trois écrans
             Transform desk = Group(t, "Bureau", Vector3.zero).transform;
@@ -267,6 +283,13 @@ namespace Portfolio.EditorTools
             Box(t, "Étagère", new Vector3(-0.66f, 2.15f, 3.05f), new Vector3(3.7f, 0.05f, 0.28f), shelfWood, 0.022f);
             Box(t, "Ruban LED", new Vector3(-0.66f, 2.112f, 2.94f), new Vector3(3.6f, 0.02f, 0.02f), Mat("led_violet", "#A08CF0", 0.3f, 0f, "#B08CFF", 2.4f), 0.006f);
             Light ledLight = PointLight(t, "Lueur du ruban LED", new Vector3(-0.66f, 1.9f, 2.2f), "#A47CFF", 2f, 5f);
+            // Direction artistique du Fnatic Gameroom : mousse acoustique derrière le setup, cadres rétroéclairés au-dessus,
+            // appliques néon sur le mur gauche.
+            Box(t, "Mousse acoustique", new Vector3(-0.7f, 1.55f, 3.185f), new Vector3(3.2f, 1f, 0.025f), Mat("r2_foam", "#2C2546", 0.1f), 0.006f);
+            GlowFrames(t, "Cadres lumineux", new Vector3(-2.55f, 3.3f, 3.18f), 0.85f, 4, new Vector2(0.45f, 0.6f), "#B26BFF", 1.3f,
+                Mat("r2_frame_inner", "#1B1828", 0.3f));
+            Lantern(t, new Vector3(-4f, 3f, -2.6f), "#C77DFF", 3f, 1.2f);
+            Lantern(t, new Vector3(-4f, 3f, 1.4f), "#C77DFF", 3f, 1.2f);
             GameObject shelfShip = BuildShip(t, new Vector3(-1.86f, 2.18f, 3.03f), 100f, 0.3f, out _, out _);
             BookRow(t, new Vector3(-0.95f, 2.175f, 3.05f), 180f);
             Material speakerTrim = Mat("r2_trim_violet", "#7C6BC9", 0.4f);
@@ -306,24 +329,24 @@ namespace Portfolio.EditorTools
             room.steps = new[]
             {
                 Step("13 ans : mes premiers investissements",
-                    "À 13 ans, je découvre les **cryptomonnaies** et j'**investis mon propre argent**. "
-                    + "Depuis, je n'ai jamais cessé de **suivre les marchés**.",
+                    "À 13 ans, je découvre les **c:cryptomonnaies** et j'**e:investis mon propre argent**. "
+                    + "Depuis, je n'ai jamais cessé de **c:suivre les marchés**.",
                     "Allumer le premier écran", chart, null, false, null, new[] { chartScreen }, new[] { chartLight }),
                 Step("Les jeux vidéo",
-                    "Les **jeux vidéo** font partie de mon univers : des mondes à explorer, des règles à comprendre "
-                    + "et l'**envie de progresser**.",
+                    "Les **e:jeux vidéo** font partie de mon univers : des mondes à explorer, des règles à comprendre "
+                    + "et l'**q:envie de progresser**.",
                     "Lancer une partie", game, null, false, null, new[] { gameScreen }, new[] { gameLight }),
                 Step("L'informatique et le code",
-                    "Je commence à m'intéresser à l'**informatique**, puis au **code** : comprendre comment les choses "
+                    "Je commence à m'intéresser à l'**c:informatique**, puis au **c:code** : comprendre comment les choses "
                     + "fonctionnent pour, un jour, les fabriquer moi-même.",
                     "Ouvrir l'éditeur de code", code, null, false, null, new[] { codeScreen }, new[] { codeLight }),
                 Step("NFT et communautés",
-                    "Mes débuts dans les **NFT**, la participation à des communautés et le suivi de projets comme **Solana** : "
-                    + "j'apprends à **analyser un projet** avant d'y croire.",
+                    "Mes débuts dans les **c:NFT**, la participation à des communautés et le suivi de projets comme **c:Solana** : "
+                    + "j'apprends à **c:analyser un projet** avant d'y croire.",
                     "Accrocher mon premier NFT", nft, new[] { nft }, false, null, null, new[] { nftLight }),
                 Step("Discipline et sens du détail",
-                    "**Tennis**, **natation**, **musculation** : le sport reste mon équilibre. La musculation m'apprend la **discipline**, "
-                    + "l'effort et à dépasser mes limites. Les montres, elles, le **goût du détail** bien fait.",
+                    "**e:Tennis**, **e:natation**, **e:musculation** : le sport reste mon équilibre. La musculation m'apprend la **q:discipline**, "
+                    + "l'effort et à dépasser mes limites. Les montres, elles, le **q:goût du détail** bien fait.",
                     "Sortir le sac de sport", sport, new[] { racket, weights, tennisBalls, watch })
             };
             room.finaleLights = new[] { ledLight };
@@ -347,7 +370,7 @@ namespace Portfolio.EditorTools
             Transform t = room.transform;
             room.chapter = "CHAPITRE 3 SUR 3";
             room.title = "Le jeune adulte qui construit";
-            room.subtitle = "Découvre ce que je fais aujourd'hui.";
+            room.subtitle = "Découvre mes projets data, IA et crypto.";
             room.nextLabel = "Me contacter";
             room.sunDirection = new Vector3(0.5f, -0.52f, -0.69f);
             room.sunColor = Hex("#FFC690");
@@ -355,7 +378,7 @@ namespace Portfolio.EditorTools
             room.ambientSky = Hex("#B3A49C");
             room.ambientEquator = Hex("#9A8270");
             room.ambientGround = Hex("#6E5A4A");
-            room.backgroundColor = Hex("#5E4C42");
+            room.backgroundColor = Hex("#221B18");
 
             cute = CuteMat("cute_r3", "#F4EEE6", 0.82f);
             Material wall = Mat("r3_wall", "#E8DCC4", 0.1f), floor = Mat("r3_floor", "#C0A987", 0.3f),
@@ -365,8 +388,15 @@ namespace Portfolio.EditorTools
                 sage = Mat("r3_sage", "#5FA98A", 0.08f);
             const float wx0 = 0.95f, wx1 = 3.45f, wy0 = 1f, wy1 = 3.2f;
             Shell(t, wall, floor, trim, wx0, wx1, wy0, wy1);
-            Sky(t, "r3_sky", wx0, wx1, wy0, wy1, "#A3A6D0", "#FFB880", "#FFE9C0", 2f, new Vector2(0.34f, 0.4f), 0.055f, 0f, 0.85f);
+            // Ruban LED ambré, plus discret : l'ambiance chaude du coucher de soleil.
+            Neon(t, "r3", "#FFB066", 1.6f, 0.7f);
+            Sky(t, "r3_sky", wx0, wx1, wy0, wy1, "#A3A6D0", "#FFB880", "#FFE9C0", 2f, new Vector2(0.34f, 0.5f), 0.055f, 0f, 0.85f,
+                new SkyScene { kind = 3, far = "#9A7F9C", near = "#4C3B55", lights = "#FFC98A", lightBoost = 1.3f,
+                    clouds = 0.5f, cloudColor = "#FFC4A8" });
             Shafts(t, "r3", wx0, wx1, wy0, wy1, room.sunDirection, "#FFD9A8", 0.15f);
+            // Rideaux vert sauge, assortis au grand lit ; embrasses du liseré du tapis.
+            Curtains(t, wx0, wx1, wy0, wy1, 0.62f, 0.12f, 0.4f, Mat("r3_curtain", "#9CC4A2", 0.12f), woodDark,
+                Mat("tie_r3", "#E3B98A", 0.3f));
             Dust(t, "r3", new Vector3(2f, 1.3f, 0.6f), new Vector3(3.4f, 2.4f, 3.6f), "#FFE2B8");
             PointLight(t, "Lumière d'ambiance", new Vector3(1.2f, 2.9f, -1f), "#FFEAD2", 3f, 9f, true);
             PointLight(t, "Rebond du soleil", new Vector3(2.4f, 1.1f, -0.4f), "#F0CBA0", 0.9f, 5f);
@@ -447,11 +477,17 @@ namespace Portfolio.EditorTools
             for (int i = 0; i < 4; i++)
                 Box(board, "Note", new Vector3(-0.82f + i * 0.3f, -0.36f + (i % 2) * 0.06f, -0.02f), new Vector3(0.2f, 0.2f, 0.006f),
                     Mat("note_" + notes[i], notes[i], 0.1f), 0.003f, new Vector3(0f, 0f, Rand(-6f, 6f)));
-            Box(board, "Photo", new Vector3(0.72f, -0.3f, -0.02f), new Vector3(0.34f, 0.26f, 0.006f), paper, 0.003f, new Vector3(0f, 0f, 4f));
-            Box(board, "Image", new Vector3(0.72f, -0.29f, -0.024f), new Vector3(0.28f, 0.18f, 0.004f), Mat("photo_sky", "#8FC4E8", 0.3f), 0.002f, new Vector3(0f, 0f, 4f));
 
             Material pin = Mat("pin", CuteRed, 0.6f), lanyard = Mat("lanyard", CuteBlue, 0.2f),
                 line = Mat("badge_line", "#9AA5B1", 0.3f);
+            // Photo de l'équipe victorieuse du hackathon Brauman & K, punaisée : elle apparaît avec la fiche de la victoire.
+            Texture2D victoryImage = Picture("brauman_equipe.png");
+            GameObject victoryPhoto = PhotoFrame(board, "Photo de la victoire", new Vector3(0.66f, -0.27f, -0.045f), 0f, 0.5f,
+                victoryImage, paper, 0.03f, new Vector3(0f, 0f, 3f));
+            if (victoryImage)
+                Ball(victoryPhoto.transform, "Punaise", new Vector3(0f, 0.5f * 0.5f * victoryImage.height / victoryImage.width + 0.01f, -0.012f),
+                    Vector3.one * 0.04f, pin);
+
             GameObject badge = Group(board, "Badge Kryptosphere", new Vector3(-0.75f, 0.12f, -0.022f), new Vector3(0f, 0f, -3f));
             Box(badge.transform, "Cordon", new Vector3(0f, 0.27f, 0f), new Vector3(0.045f, 0.26f, 0.006f), lanyard, 0.003f);
             Box(badge.transform, "Carte", Vector3.zero, new Vector3(0.26f, 0.34f, 0.012f), paper, 0.006f);
@@ -482,7 +518,7 @@ namespace Portfolio.EditorTools
             Ball(ticket.transform, "Punaise", new Vector3(-0.2f, 0.13f, -0.012f), Vector3.one * 0.04f, pin);
 
             // Horloge murale
-            WallClock(t, new Vector3(0.62f, 3.2f, 3.15f), 0.21f, Mat("clock_frame", CuteTeal, 0.4f), paper, dark);
+            WallClock(t, new Vector3(0.3f, 3.25f, 3.15f), 0.21f, Mat("clock_frame", CuteTeal, 0.4f), paper, dark);
 
             // Bibliothèque : deux meubles à tablettes côte à côte contre le mur gauche (+z pointe vers la pièce)
             Transform shelf = Group(t, "Bibliothèque", new Vector3(-3.99f, 0f, -0.55f), new Vector3(0f, 90f, 0f)).transform;
@@ -495,7 +531,8 @@ namespace Portfolio.EditorTools
             Watch(shelf, new Vector3(left - 0.14f, 0.86f, 0.2f), 180f);
             Cute(shelf, "Fleur", "Plants_05", new Vector3(left + 0.15f, 0.86f, 0.2f), 0f, 1.1f);
             Cute(shelf, "Pile de livres", "Book_08", new Vector3(left, 0.52f, 0.2f), 90f, 0.85f);
-            Trophy(shelf, new Vector3(right, 1.2f, 0.2f), 0.8f, Mat("gold", "#E2B84E", 0.6f, 0.6f), woodDark);
+            // Trophée du hackathon Brauman & K : il apparaît avec la fiche de la victoire.
+            GameObject trophy = Trophy(shelf, new Vector3(right, 1.2f, 0.2f), 0.8f, Mat("gold", "#E2B84E", 0.6f, 0.6f), woodDark);
             BookRow(shelf, new Vector3(right + 0.02f, 0.86f, 0.2f), 0f, 0.85f);
             BookRow(shelf, new Vector3(right + 0.02f, 0.52f, 0.2f), 180f, 0.85f);
             GameObject shelfShip = BuildShip(shelf, new Vector3(0f, 1.585f, 0.2f), 20f, 0.32f, out _, out _);
@@ -508,10 +545,11 @@ namespace Portfolio.EditorTools
 
             Cute(t, "Grande plante", "Plants_19", new Vector3(3.45f, 0f, 2.5f), 200f, 0.6f);
             Cute(t, "Plante", "Plants_15", new Vector3(3.55f, 0f, 0.2f), 30f);
-            Box(t, "Sac de sport", new Vector3(2.7f, 0.19f, -1.3f), new Vector3(0.75f, 0.36f, 0.36f), Mat("gym_bag", "#4E6FA8", 0.15f), 0.11f, new Vector3(0f, 20f, 0f));
-            Box(t, "Sangle du sac", new Vector3(2.7f, 0.38f, -1.3f), new Vector3(0.4f, 0.04f, 0.07f), dark, 0.016f, new Vector3(0f, 20f, 0f));
+            // Sac et haltère rangés le long du mur de droite : ils ne bouchent plus la vue depuis l'entrée.
+            Box(t, "Sac de sport", new Vector3(3.45f, 0.19f, 1.3f), new Vector3(0.75f, 0.36f, 0.36f), Mat("gym_bag", "#4E6FA8", 0.15f), 0.11f, new Vector3(0f, 80f, 0f));
+            Box(t, "Sangle du sac", new Vector3(3.45f, 0.38f, 1.3f), new Vector3(0.4f, 0.04f, 0.07f), dark, 0.016f, new Vector3(0f, 80f, 0f));
             Racket(t, new Vector3(-3.82f, 0f, 0.68f), new Vector3(0f, 0f, 7f));
-            Dumbbell(t, new Vector3(2.15f, 0f, -1.75f), 35f);
+            Dumbbell(t, new Vector3(3.2f, 0f, 0.75f), 75f);
 
             // Cadres au mur gauche : diplôme et tableaux du paquet
             Transform frames = Group(t, "Cadres", new Vector3(-3.985f, 2.55f, 1.9f)).transform;
@@ -520,39 +558,53 @@ namespace Portfolio.EditorTools
             Box(frames, "Titre du diplôme", new Vector3(0.034f, 0.1f, 0f), new Vector3(0.006f, 0.035f, 0.36f), dark, 0.002f);
             Box(frames, "Ligne du diplôme", new Vector3(0.034f, 0.02f, 0f), new Vector3(0.006f, 0.016f, 0.44f), line, 0.002f);
             Puck(frames, "Sceau", new Vector3(0.03f, -0.11f, -0.2f), 0.045f, 0.012f, 0.005f, Mat("gold", "#E2B84E", 0.6f, 0.6f), new Vector3(0f, 0f, -90f), 20);
-            Cute(t, "Tableau", "Picture_21", new Vector3(-3.99f, 2.6f, 1.15f), 90f);
-            Cute(t, "Tableau", "Picture_08", new Vector3(-3.99f, 2.6f, 2.72f), 90f, 0.9f);
+            // Deux vraies photos encadrées de part et d'autre du diplôme : le BIG de Bpifrance et l'équipe de Secure Horizons.
+            PhotoFrame(t, "Photo du BIG", new Vector3(-3.97f, 2.6f, 1f), -90f, 0.58f, Picture("big_bpifrance.png"), woodDark);
+            PhotoFrame(t, "Photo de Secure Horizons", new Vector3(-3.97f, 2.6f, 2.75f), -90f, 0.76f,
+                Picture("secure_horizons_equipe.png"), woodDark);
+            Lantern(t, new Vector3(-4f, 3.1f, -1.3f), "#FFB066", 2.4f, 0.9f);
 
             room.steps = new[]
             {
-                Step("Eugenia School, Bachelor Data",
-                    "Après un bac général au lycée Hoche de Versailles, j'entre en **Bachelor Data** à l'**Eugenia School** : "
-                    + "traitement, analyse et visualisation de données avec **Python**, **SQL** et **Looker**.",
+                // Ordre pensé pour un recruteur : la formation, puis la preuve la plus forte, puis les projets data.
+                Step("Eugenia School : la data et l'IA",
+                    "Depuis août 2026, je suis en **e:Bachelor IA appliquée au business et à la finance** à l'**e:Eugenia School** : "
+                    + "**c:Python**, **c:SQL** et **c:IA** appliqués à des cas d'entreprise et de finance. Avant, un bac maths et SVT "
+                    + "au lycée Hoche de Versailles.",
                     "Ouvrir l'ordinateur", laptop, null, false, null, new[] { laptopScreen }, new[] { laptopLight }),
-                Step("Vice-président d'antenne chez Kryptosphere",
-                    "Je **co-dirige** l'antenne AES de **Kryptosphere**, association étudiante dédiée à la blockchain et au Web3 : "
-                    + "**gestion de l'équipe**, administratif, **création d'événements** et **partenariats**.",
-                    "Épingler mon badge", badge, new[] { badge }),
+                Step("Vainqueurs du hackathon Brauman & K",
+                    "**n:1re place**. En **n:5 jours**, mon équipe de **n:4** construit **p:Passerelle**, un copilote IA pour les "
+                    + "commerciaux de Brauman & K. **e:Responsable data**, j'écris en **c:Python** des **c:bots de scraping** sur les "
+                    + "sites et extranets de promoteurs pour remplir la base **c:Supabase** : **n:58 651 lots** dans **n:6 159 résidences**, "
+                    + "collectés et dédoublonnés. Résultat : l'outil est **e:déployé dans l'entreprise**, avec un **e:contrat de "
+                    + "développement**, **n:2 000 euros** et une **e:place prioritaire** en stage et alternance.",
+                    "Poser le trophée", trophy, new[] { trophy, victoryPhoto }, image: victoryImage),
                 Step("Deux hackathons, deux rôles",
-                    "**Staff** de **Secure Horizons** : **36 heures**, **130 participants**, des projets IA, cybersécurité et blockchain "
-                    + "à encadrer. Puis participant à **Hack the Feed**, comme **data analyst** et **builder** : notre équipe a créé un moyen "
-                    + "de capter les vrais sujets qui préoccupent les Français, au-delà des débats de plateau, "
-                    + "en analysant des vidéos publiées sur les réseaux sociaux.",
-                    "Ajouter les hackathons", hackathons, new[] { hackathons },
-                    linkLabel: "Voir le projet Hack the Feed  ↗", linkUrl: "https://data-to-delightful-discovery.lovable.app"),
-                Step("Le culot d'aller voir",
-                    "Au **BIG de Bpifrance**, je suis allé à la rencontre d'entrepreneurs et d'acteurs de l'innovation. "
-                    + "**Créer les opportunités** plutôt que les attendre : c'est ma façon d'avancer.",
-                    "Épingler le billet du BIG", ticket, new[] { ticket }),
+                    "**n:5e place** à **p:Hack the Feed**, comme **c:data analyst** et **c:builder** : en analysant des vidéos publiées sur "
+                    + "les réseaux sociaux, notre équipe fait ressortir les vrais sujets qui préoccupent les Français, au-delà des débats "
+                    + "de plateau. J'y construis vite avec **c:Python**, des **c:agents d'IA** et **c:Perplexity**, en m'adaptant à chaque "
+                    + "outil pour livrer un résultat **q:propre et professionnel**. Côté organisation, j'ai été **e:staff** de "
+                    + "**e:Secure Horizons** : **n:36 heures**, **n:130 participants**, des projets IA, cybersécurité et blockchain.",
+                    "Ajouter les hackathons", hackathons, new[] { hackathons }, image: Picture("secure_horizons_equipe.png"),
+                    linkLabel: "Voir le projet Hack the Feed", linkUrl: "https://data-to-delightful-discovery.lovable.app"),
                 Step("Mon bot de trading",
-                    "Je conçois et développe mon propre **bot de trading**. Il est en **backtesting** et en **paper trading** : "
-                    + "pas d'argent réel tant que l'analyse de la stratégie n'est pas solide.",
+                    "Un projet secondaire, en pause pour l'instant : mon **p:bot de trading**, testé en **c:backtesting** puis en "
+                    + "**c:paper trading**. Pas d'argent réel tant que la stratégie n'a pas fait ses preuves sur les données.",
                     "Lancer le backtest", botMonitor, null, false, null, new[] { botScreen }, new[] { botLight }),
+                Step("Vice-président d'antenne chez Kryptosphere",
+                    "Depuis novembre 2026, je suis **e:vice-président** de l'antenne AES de **e:Kryptosphere**, l'association "
+                    + "étudiante de la blockchain et du Web3. Je gère l'**c:équipe**, l'administratif, les **c:événements** et les "
+                    + "**c:partenariats**.",
+                    "Épingler mon badge", badge, new[] { badge }),
                 Step("Une appli pour apprendre le libanais",
-                    "Je développe ma propre solution d'**apprentissage du libanais**, une langue qui compte pour moi. "
-                    + "Un **prototype fonctionne** déjà en local.",
+                    "Je développe **p:Ahla**, une appli web d'apprentissage du libanais, une langue qui compte pour moi. "
+                    + "Le **p:prototype est en ligne** et son code est public sur GitHub.",
                     "Poser le téléphone", phone, new[] { phone }, false, null, new[] { phoneScreen },
-                    linkLabel: "Essayer l'appli  ↗", linkUrl: BuildTools.LebaneseAppUrl)
+                    linkLabel: "Essayer l'appli", linkUrl: BuildTools.LebaneseAppUrl, image: Picture("ahla.png")),
+                Step("Le culot d'aller voir",
+                    "Au **e:BIG de Bpifrance**, je suis allé à la rencontre d'entrepreneurs et d'acteurs de l'innovation. "
+                    + "**q:Créer les opportunités** plutôt que les attendre : c'est ma façon d'avancer.",
+                    "Épingler le billet du BIG", ticket, new[] { ticket }, image: Picture("big_bpifrance.png"))
             };
 
             room.keepsake = shelfShip.transform;
@@ -560,11 +612,12 @@ namespace Portfolio.EditorTools
             room.assemble = Assemble(t, shelfShip);
 
             MakeInteractable(laptop, index, 0);
-            MakeInteractable(badge, index, 1);
+            MakeInteractable(trophy, index, 1);
             MakeInteractable(hackathons, index, 2);
-            MakeInteractable(ticket, index, 3);
-            MakeInteractable(botMonitor, index, 4);
+            MakeInteractable(botMonitor, index, 3);
+            MakeInteractable(badge, index, 4);
             MakeInteractable(phone, index, 5);
+            MakeInteractable(ticket, index, 6);
             return room;
         }
     }

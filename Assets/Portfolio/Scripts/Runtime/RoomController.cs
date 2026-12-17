@@ -13,6 +13,8 @@ namespace Portfolio
         [Tooltip("Bouton de lien sur la fiche (projet en ligne, démo…). Vide : pas de bouton.")]
         public string linkLabel;
         public string linkUrl;
+        [Tooltip("Photo ou capture affichée en tête de la fiche. Vide : pas d'image.")]
+        public Texture2D image;
 
         [Tooltip("Objets qui apparaissent à cette étape.")]
         public Transform[] reveal;
@@ -56,6 +58,10 @@ namespace Portfolio
         public Transform[] assemble;
         [Tooltip("Le vaisseau en briques : il vole d'une chambre à la suivante.")]
         public Transform keepsake;
+        [Tooltip("Centre du carreau de fenêtre par lequel le vaisseau sort et entre (au nu du mur, +z vers dehors).")]
+        public Transform windowPane;
+        [Tooltip("Largeur et hauteur libres de ce carreau, en mètres.")]
+        public Vector2 windowPaneSize;
 
         [Header("Final de la chambre")]
         public Transform[] finaleReveal;

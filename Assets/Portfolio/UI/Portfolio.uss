@@ -1,9 +1,34 @@
-/* Interface du portfolio : tons sourds, texte clair, un seul accent ambre. */
+/*
+ * Interface du portfolio : verre sombre sur la chambre, texte ivoire, un accent or.
+ *
+ * Polices (OFL, dans UI/Fonts) :
+ *   DM Serif Display  grands titres (chapitre, fiche, nom, interludes, pages de fin)
+ *   Poppins           texte courant (Regular), étiquettes (Medium), boutons et surtitres (SemiBold)
+ *
+ * Palette (référence, valeurs reprises en dur : USS n'accepte pas de variable dans rgba()) :
+ *   verre       rgba(14, 16, 22, 0.84)      filet       rgba(255, 255, 255, 0.11)
+ *   texte       rgb(243, 239, 231)          texte doux  rgba(243, 239, 231, 0.86)   discret rgba(243, 239, 231, 0.62)
+ *   or          rgb(230, 193, 122)          or clair    rgb(242, 211, 152)          sur l'or rgb(26, 23, 18)
+ *   mots-clés   compétence #8EC9FF · expérience #F2C879 · projet #C6AEFF · chiffre #84DDB4 · qualité #FFA693
+ *               (définis dans PortfolioUI.Categories ; contraste > 7:1 sur le verre)
+ *
+ * Taille de référence : 1920 x 1080 (PanelSettings ScaleWithScreenSize, match 0.5).
+ */
+
+/* ------------------------------------------------------------------ Base : police héritée par toute l'interface */
+
+/* -unity-font-definition (police du thème) l'emporte sur -unity-font : on la remet à zéro partout. */
+.root,
+.root * {
+    -unity-font-definition: initial;
+}
 
 .root {
     flex-grow: 1;
-    color: rgb(236, 232, 224);
-    font-size: 22px;
+    color: rgb(243, 239, 231);
+    font-size: 19px;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Regular.ttf");
+    -unity-font-style: normal;
 }
 
 .hidden {
@@ -18,16 +43,19 @@
     bottom: 0;
 }
 
-/* Titre du chapitre */
+/* ------------------------------------------------------------------ Titre du chapitre (haut gauche) */
 
 .heading {
     position: absolute;
     left: 64px;
     top: 48px;
     max-width: 760px;
-    padding-left: 22px;
+    padding: 16px 30px 18px 24px;
+    background-color: rgba(14, 16, 22, 0.58);
     border-left-width: 3px;
-    border-left-color: rgb(217, 178, 106);
+    border-left-color: rgb(230, 193, 122);
+    border-top-right-radius: 18px;
+    border-bottom-right-radius: 18px;
     opacity: 0;
     translate: -16px 0;
     transition-property: opacity, translate;
@@ -41,30 +69,31 @@
 }
 
 .chapter {
-    font-size: 16px;
-    letter-spacing: 5px;
-    color: rgb(217, 178, 106);
-    -unity-font-style: bold;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    font-size: 14px;
+    letter-spacing: 4px;
+    color: rgb(230, 193, 122);
     margin-bottom: 4px;
-    text-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 .title {
-    font-size: 46px;
-    -unity-font-style: bold;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 50px;
     white-space: normal;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    color: rgb(246, 242, 234);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
 }
 
 .subtitle {
-    font-size: 21px;
-    color: rgba(236, 232, 224, 0.86);
+    font-size: 19px;
+    color: rgba(243, 239, 231, 0.86);
     white-space: normal;
-    margin-top: 2px;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+    margin-top: 4px;
+    text-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
 }
 
-/* Fil des trois chambres, en haut à droite */
+/* ------------------------------------------------------------------ Fil des trois chambres (haut droite) */
 
 .chapters {
     position: absolute;
@@ -72,59 +101,103 @@
     top: 54px;
     flex-direction: row;
     align-items: center;
-    padding: 7px 6px;
-    background-color: rgba(20, 22, 26, 0.6);
-    border-radius: 24px;
+    padding: 6px;
+    background-color: rgba(14, 16, 22, 0.72);
+    border-radius: 26px;
     border-width: 1px;
-    border-color: rgba(236, 232, 224, 0.13);
+    border-color: rgba(255, 255, 255, 0.11);
 }
 
 .chapter-pip {
-    font-size: 16px;
-    letter-spacing: 1px;
-    padding: 6px 16px;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    padding: 7px 16px;
     margin: 0 2px;
-    border-radius: 16px;
-    color: rgba(236, 232, 224, 0.5);
-    -unity-font-style: bold;
+    border-width: 0;
+    border-radius: 18px;
+    color: rgba(243, 239, 231, 0.6);
+    background-color: rgba(0, 0, 0, 0);
     transition-property: color, background-color;
-    transition-duration: 0.6s;
+    transition-duration: 0.4s;
+}
+
+.chapter-pip:hover {
+    color: rgb(243, 239, 231);
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.chapter-pip:active {
+    background-color: rgba(255, 255, 255, 0.16);
 }
 
 .chapter-pip--done {
-    color: rgba(236, 232, 224, 0.88);
+    color: rgba(243, 239, 231, 0.88);
 }
 
 .chapter-pip--current {
-    color: rgb(28, 26, 22);
-    background-color: rgb(217, 178, 106);
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    color: rgb(26, 23, 18);
+    background-color: rgb(230, 193, 122);
+}
+
+.chapter-pip--current:hover {
+    color: rgb(26, 23, 18);
+    background-color: rgb(242, 211, 152);
+}
+
+/* Boutons « Projets » et « Sommaire », au bout du fil des chambres */
+
+.menu-button {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    padding: 7px 16px;
+    margin: 0 2px 0 8px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.24);
+    border-radius: 18px;
+    color: rgb(243, 239, 231);
+    background-color: rgba(255, 255, 255, 0.06);
+    transition-property: background-color, border-color;
+    transition-duration: 0.2s;
+}
+
+.menu-button:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.menu-button:active {
+    background-color: rgba(255, 255, 255, 0.22);
 }
 
 .signature {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
     position: absolute;
     right: 70px;
     top: 112px;
-    font-size: 15px;
-    letter-spacing: 3px;
-    color: rgba(236, 232, 224, 0.62);
-    -unity-font-style: bold;
-    text-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: rgba(243, 239, 231, 0.7);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
-/* Fiche de l'étape */
+/* ------------------------------------------------------------------ Fiche de l'étape */
 
 .card {
     position: absolute;
     left: 64px;
     bottom: 156px;
-    width: 540px;
-    padding: 26px 32px 30px 32px;
-    background-color: rgba(20, 22, 26, 0.84);
-    border-radius: 18px;
+    width: 560px;
+    max-width: 90%;
+    padding: 28px 34px 30px 34px;
+    background-color: rgba(14, 16, 22, 0.84);
+    border-radius: 20px;
     border-width: 1px;
-    border-color: rgba(236, 232, 224, 0.13);
-    border-top-width: 3px;
-    border-top-color: rgb(217, 178, 106);
+    border-color: rgba(255, 255, 255, 0.11);
+    border-top-width: 2px;
+    border-top-color: rgb(230, 193, 122);
     opacity: 0;
     translate: 0 28px;
     scale: 0.98 0.98;
@@ -139,39 +212,54 @@
     scale: 1 1;
 }
 
+.card-image {
+    height: 220px;
+    margin: -8px -14px 20px -14px;
+    border-radius: 12px;
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.card-image--fit {
+    -unity-background-scale-mode: scale-to-fit;
+    background-color: rgb(10, 11, 15);
+}
+
 .card-step {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
     align-self: flex-start;
-    font-size: 14px;
-    letter-spacing: 3px;
+    font-size: 13px;
+    letter-spacing: 2px;
     padding: 4px 12px;
     border-radius: 12px;
-    color: rgb(217, 178, 106);
-    background-color: rgba(217, 178, 106, 0.14);
-    -unity-font-style: bold;
-    margin-bottom: 12px;
+    color: rgb(230, 193, 122);
+    background-color: rgba(230, 193, 122, 0.14);
+    margin-bottom: 14px;
 }
 
 .card-title {
-    font-size: 31px;
-    -unity-font-style: bold;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 34px;
+    color: rgb(246, 242, 234);
     white-space: normal;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 .card-body {
-    font-size: 21px;
-    color: rgba(236, 232, 224, 0.9);
+    font-size: 19px;
+    color: rgba(243, 239, 231, 0.9);
     white-space: normal;
+    -unity-paragraph-spacing: 8px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .card-link {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
     align-self: flex-start;
-    margin: 18px 0 0 0;
-    padding: 10px 22px;
-    font-size: 19px;
-    -unity-font-style: bold;
-    color: rgb(28, 30, 34);
-    background-color: rgb(217, 178, 106);
+    margin: 20px 0 0 0;
+    padding: 10px 24px;
+    font-size: 17px;
+    color: rgb(26, 23, 18);
+    background-color: rgb(230, 193, 122);
     border-width: 0;
     border-radius: 24px;
     transition-property: background-color, scale;
@@ -179,14 +267,14 @@
 }
 
 .card-link:hover {
-    background-color: rgb(236, 200, 132);
+    background-color: rgb(242, 211, 152);
 }
 
 .card-link:active {
     scale: 0.97 0.97;
 }
 
-/* Bas d'écran : progression et action */
+/* ------------------------------------------------------------------ Bas d'écran : progression et action */
 
 .footer {
     position: absolute;
@@ -198,55 +286,69 @@
 
 .dots {
     flex-direction: row;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background-color: rgba(14, 16, 22, 0.45);
 }
 
 .dot {
     width: 30px;
     height: 5px;
-    margin: 0 4px;
+    margin: 0 3px;
     border-radius: 3px;
-    background-color: rgba(236, 232, 224, 0.28);
+    background-color: rgba(255, 255, 255, 0.26);
     transition-property: background-color;
     transition-duration: 0.45s;
 }
 
 .dot--done {
-    background-color: rgb(217, 178, 106);
+    background-color: rgb(230, 193, 122);
 }
 
 .hint {
-    font-size: 15px;
-    color: rgba(236, 232, 224, 0.62);
-    margin-top: 10px;
-    text-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+    font-size: 14px;
+    letter-spacing: 0.3px;
+    color: rgba(243, 239, 231, 0.78);
+    margin-top: 12px;
+    padding: 6px 16px;
+    border-radius: 14px;
+    background-color: rgba(14, 16, 22, 0.55);
     transition-property: color;
     transition-duration: 0.25s;
 }
 
 .hint--active {
-    color: rgb(232, 198, 132);
+    color: rgb(242, 211, 152);
+}
+
+.buttons {
+    flex-direction: row;
+    align-items: center;
 }
 
 .action {
-    padding: 15px 38px;
-    font-size: 23px;
-    -unity-font-style: bold;
-    color: rgb(28, 26, 22);
-    background-color: rgb(217, 178, 106);
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    min-height: 54px;
+    padding: 13px 38px;
+    font-size: 20px;
+    letter-spacing: 0.3px;
+    color: rgb(26, 23, 18);
+    background-color: rgb(230, 193, 122);
     border-width: 0;
-    border-radius: 32px;
+    border-radius: 30px;
     margin: 0;
     transition-property: background-color, scale, opacity, translate;
     transition-duration: 0.25s;
 }
 
 .action:hover {
-    background-color: rgb(232, 198, 132);
-    scale: 1.05 1.05;
+    background-color: rgb(242, 211, 152);
+    scale: 1.04 1.04;
 }
 
 .action:active {
+    background-color: rgb(214, 175, 104);
     scale: 0.97 0.97;
 }
 
@@ -255,68 +357,85 @@
     translate: 0 10px;
 }
 
-.buttons {
-    flex-direction: row;
-    align-items: center;
-}
-
 /* Retour à la fiche précédente */
 
 .back {
-    padding: 13px 26px;
-    margin: 0 14px 0 0;
-    font-size: 19px;
-    -unity-font-style: bold;
-    color: rgb(236, 232, 224);
-    background-color: rgba(20, 22, 26, 0.7);
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    min-height: 54px;
+    padding: 12px 30px;
+    margin: 0 16px 0 0;
+    font-size: 18px;
+    color: rgb(243, 239, 231);
+    background-color: rgba(14, 16, 22, 0.8);
     border-width: 1px;
-    border-color: rgba(236, 232, 224, 0.35);
+    border-color: rgba(230, 193, 122, 0.8);
     border-radius: 30px;
-    transition-property: background-color, opacity, translate;
+    transition-property: background-color, border-color, opacity, translate, scale;
     transition-duration: 0.25s;
 }
 
 .back:hover {
-    background-color: rgba(60, 64, 72, 0.85);
+    background-color: rgba(230, 193, 122, 0.22);
+    border-color: rgb(230, 193, 122);
+    scale: 1.03 1.03;
 }
 
+.back:active {
+    scale: 0.97 0.97;
+}
+
+/* Masqué, le bouton ne prend plus de place : le bouton d'action reste centré. */
 .back--hidden {
-    opacity: 0;
-    translate: 10px 0;
+    display: none;
 }
 
 .secondary {
-    padding: 14px 30px;
-    font-size: 23px;
-    -unity-font-style: bold;
-    color: rgb(236, 232, 224);
-    background-color: rgba(236, 232, 224, 0.1);
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    min-height: 54px;
+    padding: 13px 32px;
+    font-size: 20px;
+    color: rgb(243, 239, 231);
+    background-color: rgba(255, 255, 255, 0.07);
     border-width: 1px;
-    border-color: rgba(236, 232, 224, 0.4);
-    border-radius: 32px;
+    border-color: rgba(255, 255, 255, 0.34);
+    border-radius: 30px;
     margin: 0 0 0 14px;
-    transition-property: background-color;
+    transition-property: background-color, border-color, scale;
     transition-duration: 0.2s;
 }
 
 .secondary:hover {
-    background-color: rgba(236, 232, 224, 0.24);
+    background-color: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.secondary:active {
+    scale: 0.97 0.97;
 }
 
 .ghost {
-    margin: 14px 0 0 0;
-    padding: 6px 10px;
-    font-size: 18px;
-    color: rgba(236, 232, 224, 0.7);
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    margin: 16px 0 0 0;
+    padding: 8px 12px;
+    font-size: 16px;
+    color: rgba(243, 239, 231, 0.68);
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
+    border-radius: 10px;
+    transition-property: color, background-color;
+    transition-duration: 0.2s;
 }
 
 .ghost:hover {
-    color: rgb(236, 232, 224);
+    color: rgb(243, 239, 231);
+    background-color: rgba(255, 255, 255, 0.06);
 }
 
-/* Écrans d'accueil et de contact */
+.ghost:active {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ------------------------------------------------------------------ Accueil et sommaire : panneau centré */
 
 .overlay {
     position: absolute;
@@ -326,7 +445,7 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(14, 15, 18, 0.6);
+    background-color: rgba(8, 9, 12, 0.45);
     opacity: 1;
     transition-property: opacity;
     transition-duration: 0.6s;
@@ -337,16 +456,16 @@
 }
 
 .panel {
-    width: 780px;
+    width: 800px;
     max-width: 90%;
-    padding: 48px 56px;
+    padding: 50px 60px 46px 60px;
     align-items: flex-start;
-    background-color: rgba(20, 22, 26, 0.92);
-    border-radius: 24px;
+    background-color: rgba(14, 16, 22, 0.86);
+    border-radius: 26px;
     border-width: 1px;
-    border-color: rgba(236, 232, 224, 0.13);
-    border-top-width: 3px;
-    border-top-color: rgb(217, 178, 106);
+    border-color: rgba(255, 255, 255, 0.11);
+    border-top-width: 2px;
+    border-top-color: rgb(230, 193, 122);
     translate: 0 0;
     scale: 1 1;
     transition-property: translate, scale;
@@ -360,45 +479,55 @@
 }
 
 .kicker {
-    font-size: 16px;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    font-size: 14px;
     letter-spacing: 5px;
-    color: rgb(217, 178, 106);
-    -unity-font-style: bold;
-    margin-bottom: 10px;
+    color: rgb(230, 193, 122);
+    margin-bottom: 12px;
 }
 
 .hero {
-    font-size: 66px;
-    -unity-font-style: bold;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 78px;
+    color: rgb(246, 242, 234);
     white-space: normal;
 }
 
 .tagline {
-    font-size: 26px;
-    color: rgba(236, 232, 224, 0.85);
-    margin-bottom: 18px;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    font-size: 22px;
+    letter-spacing: 0.3px;
+    color: rgb(242, 211, 152);
+    margin: 2px 0 22px 0;
     white-space: normal;
 }
 
 .paragraph {
-    font-size: 22px;
-    color: rgba(236, 232, 224, 0.88);
+    font-size: 19px;
+    color: rgba(243, 239, 231, 0.88);
     white-space: normal;
-    margin-bottom: 28px;
+    margin-bottom: 30px;
+    -unity-paragraph-spacing: 8px;
+}
+
+.intro-start {
+    margin-top: 10px;
 }
 
 .links {
     flex-direction: row;
     flex-wrap: wrap;
+    align-items: center;
 }
 
 .mail {
-    font-size: 19px;
-    color: rgba(236, 232, 224, 0.7);
+    font-size: 16px;
+    letter-spacing: 0.3px;
+    color: rgba(243, 239, 231, 0.62);
     margin-top: 16px;
 }
 
-/* Onglets de la fin : contact et fiche compétences */
+/* Onglets (anciens panneaux de fin ; .tab--current sert aussi aux onglets latéraux) */
 
 .panel--wide {
     width: 900px;
@@ -410,15 +539,15 @@
     margin-bottom: 26px;
     padding: 5px;
     border-radius: 24px;
-    background-color: rgba(236, 232, 224, 0.07);
+    background-color: rgba(255, 255, 255, 0.06);
 }
 
 .tab {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
     padding: 9px 22px;
     margin: 0 2px;
-    font-size: 18px;
-    -unity-font-style: bold;
-    color: rgba(236, 232, 224, 0.65);
+    font-size: 17px;
+    color: rgba(243, 239, 231, 0.65);
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
     border-radius: 18px;
@@ -427,16 +556,18 @@
 }
 
 .tab:hover {
-    color: rgb(236, 232, 224);
+    color: rgb(243, 239, 231);
+    background-color: rgba(255, 255, 255, 0.06);
 }
 
 .tab--current {
-    color: rgb(28, 26, 22);
-    background-color: rgb(217, 178, 106);
+    color: rgb(26, 23, 18);
+    background-color: rgb(230, 193, 122);
 }
 
 .tab--current:hover {
-    color: rgb(28, 26, 22);
+    color: rgb(26, 23, 18);
+    background-color: rgb(242, 211, 152);
 }
 
 .page {
@@ -445,8 +576,8 @@
 }
 
 .sheet-hero {
-    font-size: 44px;
-    -unity-font-style: bold;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 46px;
     margin-bottom: 12px;
 }
 
@@ -455,26 +586,51 @@
     max-height: 520px;
 }
 
+/* ------------------------------------------------------------------ Rubriques de la fiche compétences */
+
 .sheet-section {
-    margin-bottom: 18px;
-    padding-left: 16px;
-    border-left-width: 3px;
-    border-left-color: rgba(217, 178, 106, 0.6);
+    margin-bottom: 20px;
+    padding: 22px 26px 18px 26px;
+    border-radius: 18px;
+    background-color: rgba(255, 255, 255, 0.035);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.08);
 }
 
 .sheet-title {
-    font-size: 15px;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    font-size: 13px;
     letter-spacing: 4px;
-    color: rgb(217, 178, 106);
-    -unity-font-style: bold;
-    margin-bottom: 6px;
+    color: rgb(230, 193, 122);
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.09);
+}
+
+/* Une ligne : puce or + texte qui revient à la ligne sous lui-même */
+.sheet-item {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+
+.sheet-bullet {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    margin: 11px 14px 0 2px;
+    border-radius: 3px;
+    background-color: rgba(230, 193, 122, 0.85);
 }
 
 .sheet-line {
-    font-size: 19px;
-    color: rgba(236, 232, 224, 0.9);
+    flex-shrink: 1;
+    flex-grow: 1;
+    font-size: 17px;
+    color: rgba(243, 239, 231, 0.9);
     white-space: normal;
-    margin-bottom: 4px;
+    margin: 0;
 }
 
 .panel-bottom {
@@ -486,7 +642,7 @@
     margin-right: 18px;
 }
 
-/* Passage d'une chambre à l'autre */
+/* ------------------------------------------------------------------ Passage d'une chambre à l'autre */
 
 .veil {
     position: absolute;
@@ -494,7 +650,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: rgb(16, 17, 21);
+    background-color: rgb(12, 13, 17);
 }
 
 .interlude {
@@ -515,16 +671,594 @@
 }
 
 .interlude-kicker {
-    font-size: 18px;
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    font-size: 15px;
     letter-spacing: 6px;
-    color: rgb(217, 178, 106);
-    -unity-font-style: bold;
-    margin-bottom: 10px;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    color: rgb(230, 193, 122);
+    margin-bottom: 14px;
 }
 
 .interlude-title {
-    font-size: 68px;
-    -unity-font-style: bold;
-    text-shadow: 0 3px 16px rgba(0, 0, 0, 0.55);
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 80px;
+    color: rgb(246, 242, 234);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    text-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
+}
+
+/* ------------------------------------------------------------------ Repères de couleur : une couleur par type d'information */
+
+.legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.legend--card {
+    margin: 18px 0 0 0;
+    padding-top: 14px;
+    border-top-width: 1px;
+    border-top-color: rgba(255, 255, 255, 0.09);
+}
+
+.legend-title {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: rgba(243, 239, 231, 0.62);
+    margin-bottom: 10px;
+}
+
+.legend-item {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 8px 8px 0;
+    padding: 5px 13px 5px 10px;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.05);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 5px;
+    margin-right: 8px;
+}
+
+.legend-label {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    font-size: 14px;
+    color: rgba(243, 239, 231, 0.82);
+}
+
+.legend--card .legend-item {
+    margin: 0 6px 0 0;
+    padding: 3px 10px 3px 8px;
+    border-radius: 12px;
+}
+
+.legend--card .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    margin-right: 6px;
+}
+
+.legend--card .legend-label {
+    font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ Photo et en-tête des pages */
+
+.profile {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.profile-text {
+    flex-shrink: 1;
+}
+
+.avatar {
+    width: 128px;
+    height: 128px;
+    flex-shrink: 0;
+    margin-right: 28px;
+    border-radius: 64px;
+    border-width: 2px;
+    border-color: rgb(230, 193, 122);
+    background-color: rgba(230, 193, 122, 0.14);
+    -unity-background-scale-mode: scale-and-crop;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar--small {
+    width: 92px;
+    height: 92px;
+    border-radius: 46px;
+    margin-right: 22px;
+}
+
+.avatar-initials {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 48px;
+    color: rgb(230, 193, 122);
+}
+
+/* ------------------------------------------------------------------ Jauges de compétences */
+
+.skill-scale {
+    font-size: 13px;
+    color: rgba(243, 239, 231, 0.6);
+    white-space: normal;
+    margin-bottom: 4px;
+}
+
+.skill-group {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: rgb(142, 201, 255);
+    margin: 18px 0 10px 0;
+}
+
+/* Une compétence : intitulé et niveau sur une ligne, jauge pleine largeur dessous */
+.skill {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 14px;
+}
+
+.skill-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 7px;
+}
+
+.skill-name {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    flex-shrink: 1;
+    flex-grow: 1;
+    font-size: 16px;
+    color: rgb(243, 239, 231);
+    white-space: normal;
+    margin-right: 16px;
+}
+
+.skill-note {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    flex-shrink: 0;
+    font-size: 13px;
+    letter-spacing: 0.3px;
+    color: rgb(142, 201, 255);
+    -unity-text-align: middle-right;
+}
+
+.skill-bar {
+    flex-direction: row;
+    height: 7px;
+    margin: 0 -5px 0 0;
+}
+
+.skill-seg {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 7px;
+    margin-right: 5px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.skill-seg--on {
+    background-color: rgb(142, 201, 255);
+}
+
+/* ------------------------------------------------------------------ Projets */
+
+.project {
+    flex-direction: row;
+    margin-bottom: 16px;
+    padding: 18px 20px;
+    border-radius: 18px;
+    background-color: rgba(255, 255, 255, 0.04);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.09);
+    border-left-width: 2px;
+    border-left-color: rgb(198, 174, 255);
+}
+
+.project-image {
+    width: 200px;
+    height: 128px;
+    flex-shrink: 0;
+    margin-right: 20px;
+    border-radius: 10px;
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.project-text {
+    flex-shrink: 1;
+    flex-grow: 1;
+}
+
+.project-context {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    font-size: 12px;
+    letter-spacing: 2.5px;
+    color: rgb(198, 174, 255);
+    margin-bottom: 4px;
+    white-space: normal;
+}
+
+.project-title {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 29px;
+    color: rgb(246, 242, 234);
+    margin-bottom: 6px;
+    white-space: normal;
+}
+
+.project-body {
+    font-size: 16px;
+    color: rgba(243, 239, 231, 0.88);
+    white-space: normal;
+}
+
+.tags {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+.tag {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    font-size: 12px;
+    letter-spacing: 0.3px;
+    padding: 3px 11px;
+    margin: 0 6px 6px 0;
+    border-radius: 11px;
+    color: rgb(142, 201, 255);
+    background-color: rgba(142, 201, 255, 0.12);
+    border-width: 1px;
+    border-color: rgba(142, 201, 255, 0.22);
+}
+
+.project-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.project-link {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    margin: 4px 10px 0 0;
+    padding: 8px 18px;
+    font-size: 14px;
+    color: rgb(26, 23, 18);
+    background-color: rgb(198, 174, 255);
+    border-width: 0;
+    border-radius: 18px;
+    transition-property: background-color, scale;
+    transition-duration: 0.2s;
+}
+
+.project-link:hover {
+    background-color: rgb(220, 204, 255);
+}
+
+.project-link:active {
+    scale: 0.97 0.97;
+}
+
+/* ------------------------------------------------------------------ Sommaire */
+
+.panel--menu {
+    width: 660px;
+}
+
+.menu-hero {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 46px;
+    color: rgb(246, 242, 234);
+    margin-bottom: 8px;
+}
+
+.menu-section {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: rgba(243, 239, 231, 0.6);
+    margin: 18px 0 8px 0;
+}
+
+.menu-item {
+    align-self: stretch;
+    align-items: flex-start;
+    margin: 0 0 8px 0;
+    padding: 12px 20px;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.1);
+    background-color: rgba(255, 255, 255, 0.04);
+    transition-property: background-color, border-color;
+    transition-duration: 0.2s;
+}
+
+.menu-item:hover {
+    background-color: rgba(230, 193, 122, 0.14);
+    border-color: rgba(230, 193, 122, 0.8);
+}
+
+.menu-item:active {
+    background-color: rgba(230, 193, 122, 0.22);
+}
+
+.menu-item--current {
+    border-color: rgb(230, 193, 122);
+    border-left-width: 3px;
+}
+
+.menu-item-label {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    font-size: 18px;
+    color: rgb(243, 239, 231);
+}
+
+.menu-item-detail {
+    font-size: 14px;
+    color: rgba(243, 239, 231, 0.64);
+    margin-top: 1px;
+}
+
+/* ------------------------------------------------------------------ Pages de fin : profil à gauche, contenu à droite */
+
+/* Verre sombre plein écran : la chambre reste devinable derrière. */
+.overlay--full {
+    align-items: stretch;
+    justify-content: flex-start;
+    background-color: rgba(10, 11, 15, 0.84);
+}
+
+.full {
+    flex-grow: 1;
+    flex-direction: row;
+    translate: 0 0;
+    transition-property: translate;
+    transition-duration: 0.6s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.overlay--out .full {
+    translate: 0 26px;
+}
+
+.full-side {
+    width: 400px;
+    flex-shrink: 0;
+    padding: 64px 44px 40px 56px;
+    align-items: flex-start;
+    background-color: rgba(20, 22, 29, 0.7);
+    border-right-width: 1px;
+    border-right-color: rgba(255, 255, 255, 0.09);
+}
+
+.avatar--large {
+    width: 168px;
+    height: 168px;
+    border-radius: 84px;
+    margin: 0 0 24px 0;
+}
+
+.full-name {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 42px;
+    color: rgb(246, 242, 234);
+    white-space: normal;
+}
+
+.full-tagline {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    font-size: 16px;
+    color: rgb(242, 211, 152);
+    margin: 4px 0 36px 0;
+    white-space: normal;
+}
+
+.full-nav {
+    align-self: stretch;
+    margin-bottom: 28px;
+}
+
+.side-tab {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    align-self: stretch;
+    -unity-text-align: middle-left;
+    margin: 0 0 6px 0;
+    padding: 12px 18px;
+    font-size: 17px;
+    color: rgba(243, 239, 231, 0.7);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-left-width: 3px;
+    border-left-color: rgba(0, 0, 0, 0);
+    border-radius: 10px;
+    transition-property: background-color, color;
+    transition-duration: 0.2s;
+}
+
+.side-tab:hover {
+    color: rgb(243, 239, 231);
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.side-tab.tab--current {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-SemiBold.ttf");
+    color: rgb(243, 239, 231);
+    background-color: rgba(230, 193, 122, 0.15);
+    border-left-color: rgb(230, 193, 122);
+}
+
+.side-tab.tab--current:hover {
+    color: rgb(243, 239, 231);
+    background-color: rgba(230, 193, 122, 0.2);
+}
+
+.side-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.side-link {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/Poppins-Medium.ttf");
+    margin: 0 8px 8px 0;
+    padding: 8px 16px;
+    font-size: 14px;
+    color: rgb(243, 239, 231);
+    background-color: rgba(255, 255, 255, 0.06);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.22);
+    border-radius: 18px;
+    transition-property: background-color, border-color;
+    transition-duration: 0.2s;
+}
+
+.side-link:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.side-link:active {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.side-spacer {
+    flex-grow: 1;
+}
+
+.side-bottom .ghost {
+    margin: 4px 0 0 -12px;
+    -unity-text-align: middle-left;
+}
+
+.full-main {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.full-page {
+    flex-grow: 1;
+}
+
+.full-page .sheet {
+    flex-grow: 1;
+    max-height: none;
+}
+
+.full-page .sheet .unity-scroll-view__content-container {
+    padding: 64px 72px 56px 64px;
+}
+
+.full-hero {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 62px;
+    color: rgb(246, 242, 234);
+    margin-bottom: 16px;
+    white-space: normal;
+}
+
+.full-lead {
+    font-size: 20px;
+    max-width: 920px;
+    color: rgba(243, 239, 231, 0.88);
+    white-space: normal;
+    margin-bottom: 36px;
+    -unity-paragraph-spacing: 8px;
+}
+
+/* Chiffres clés */
+
+.tiles {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 36px;
+}
+
+.tile {
+    width: 250px;
+    margin: 0 16px 16px 0;
+    padding: 20px 24px 22px 24px;
+    border-radius: 18px;
+    background-color: rgba(255, 255, 255, 0.04);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.09);
+    border-top-width: 2px;
+    border-top-color: rgb(132, 221, 180);
+}
+
+.tile-value {
+    -unity-font: url("project://database/Assets/Portfolio/UI/Fonts/DMSerifDisplay-Regular.ttf");
+    font-size: 50px;
+    color: rgb(132, 221, 180);
+}
+
+.tile-label {
+    font-size: 15px;
+    color: rgba(243, 239, 231, 0.8);
+    white-space: normal;
+    margin-top: 2px;
+}
+
+/* Compétences sur deux colonnes */
+
+.columns {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.column {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 28px;
+}
+
+/* Projets en grille */
+
+.project-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.project-grid .project {
+    width: 47%;
+    flex-direction: column;
+    margin: 0 2.5% 24px 0;
+    padding: 0;
+    overflow: hidden;
+    border-left-width: 1px;
+    border-top-width: 2px;
+    border-top-color: rgb(198, 174, 255);
+    border-left-color: rgba(255, 255, 255, 0.09);
+}
+
+.project-grid .project-image {
+    width: auto;
+    height: 230px;
+    margin: 0;
+    border-radius: 0;
+}
+
+.project-grid .project-text {
+    padding: 22px 26px 24px 26px;
+}
+
+/* Accès direct au profil depuis l accueil : discret, sous le bouton principal. */
+.intro-profile {
+    margin-top: 10px;
+    align-self: flex-start;
 }

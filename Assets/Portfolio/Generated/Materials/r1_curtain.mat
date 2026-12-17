@@ -37,13 +37,15 @@ Material:
     - _MapSaturation: 1
     - _Metallic: 0
     - _RimPower: 3
-    - _RimStrength: 0.22
-    - _Smoothness: 0.05
-    - _Surface: 3
+    - _RimStrength: 0.2
+    - _Smoothness: 0.12
+    - _Surface: 0
     - _SurfaceStrength: 1
     - _Transmission: 0.55
+    - _WoodFromMap: 0
+    - _WoodSmoothness: 0.42
     m_Colors:
-    - _BaseColor: {r: 0.9529412, g: 0.8901961, b: 0.76862746, a: 1}
+    - _BaseColor: {r: 0.972549, g: 0.70980394, b: 0.65882355, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _HighlightColor: {r: 1, g: 0.78, b: 0.45, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 1}

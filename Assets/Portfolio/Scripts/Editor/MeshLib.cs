@@ -417,6 +417,120 @@ namespace Portfolio.EditorTools
             return HeightUV(mesh);
         }
 
+        /// <summary>
+        /// Rideau à plis ronds retenu par une embrasse, posé sur son ourlet (y = 0) et suspendu à y = height.
+        /// En haut, il couvre toute sa largeur ; à hauteur de l'embrasse (tieHeight, fraction de la hauteur), il se
+        /// resserre à « gather » de sa largeur du côté « side » (-1 vers -x, 1 vers +x), puis s'évase jusqu'à l'ourlet.
+        /// Les plis gagnent en profondeur là où l'étoffe est resserrée, comme un vrai tissu.
+        /// </summary>
+        public static Mesh Curtain(float width, float height, int folds, float depth, float thickness,
+            float tieHeight, float gather, int side)
+        {
+            const int columns = 72, rows = 36, cap = 6;
+            int ring = 2 * columns + 2 * cap;
+            float r = thickness * 0.5f, yTie = tieHeight * height;
+
+            float Smooth(float a) => a * a * (3f - 2f * a);
+            float Width(float y) => y >= yTie
+                ? Mathf.Lerp(width * gather, width, Smooth((y - yTie) / (height - yTie)))
+                : Mathf.Lerp(width * gather, width * gather * 1.45f, Smooth((yTie - y) / yTie));
+
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+
+            // Une section fermée par rangée : face avant (+z), bout arrondi droit, face arrière, bout arrondi gauche.
+            for (int j = 0; j <= rows; j++)
+            {
+                float y = height * j / rows, w = Width(y), center = side * (width - w) * 0.5f;
+                float amplitude = depth * Mathf.Pow(width / w, 0.6f);
+                float v = y / height;
+                Vector3 Mid(int i, out float slope)
+                {
+                    float u = (float)i / columns, phase = 2f * Mathf.PI * folds * u;
+                    slope = amplitude * 2f * Mathf.PI * folds * Mathf.Cos(phase) / w;
+                    return new Vector3(center + (u - 0.5f) * w, y, amplitude * Mathf.Sin(phase));
+                }
+                for (int i = 0; i <= columns; i++)
+                {
+                    Vector3 m = Mid(i, out float slope);
+                    vertices.Add(m + new Vector3(0f, 0f, r));
+                    normals.Add(new Vector3(-slope, 0f, 1f).normalized);
+                    uvs.Add(new Vector2((float)i / columns, v));
+                }
+                Vector3 right = Mid(columns, out _);
+                for (int k = 1; k < cap; k++)
+                {
+                    float a = Mathf.PI * k / cap;
+                    var n = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                    vertices.Add(right + n * r);
+                    normals.Add(n);
+                    uvs.Add(new Vector2(1f, v));
+                }
+                for (int i = columns; i >= 0; i--)
+                {
+                    Vector3 m = Mid(i, out float slope);
+                    vertices.Add(m - new Vector3(0f, 0f, r));
+                    normals.Add(new Vector3(slope, 0f, -1f).normalized);
+                    uvs.Add(new Vector2((float)i / columns, v));
+                }
+                Vector3 left = Mid(0, out _);
+                for (int k = 1; k < cap; k++)
+                {
+                    float a = Mathf.PI * k / cap;
+                    var n = new Vector3(-Mathf.Sin(a), 0f, -Mathf.Cos(a));
+                    vertices.Add(left + n * r);
+                    normals.Add(n);
+                    uvs.Add(new Vector2(0f, v));
+                }
+            }
+            for (int j = 0; j < rows; j++)
+                for (int i = 0; i < ring; i++)
+                {
+                    int a = j * ring + i, b = j * ring + (i + 1) % ring;
+                    AddQuad(triangles, vertices, normals, a, b, b + ring, a + ring);
+                }
+
+            // Ourlet et haut : bande entre les faces avant et arrière, éventails sur les bouts arrondis.
+            foreach (int j in new[] { 0, rows })
+            {
+                Vector3 n = j == 0 ? Vector3.down : Vector3.up;
+                int start = vertices.Count;
+                for (int i = 0; i < ring; i++)
+                {
+                    vertices.Add(vertices[j * ring + i]);
+                    normals.Add(n);
+                    uvs.Add(uvs[j * ring + i]);
+                }
+                int Back(int i) => start + columns + cap + (columns - i);
+                for (int i = 0; i < columns; i++)
+                    AddQuad(triangles, vertices, normals, start + i, start + i + 1, Back(i + 1), Back(i));
+                foreach (int end in new[] { columns, 0 })
+                {
+                    int hub = vertices.Count;
+                    vertices.Add((vertices[start + end] + vertices[Back(end)]) * 0.5f);
+                    normals.Add(n);
+                    uvs.Add(uvs[start + end]);
+                    // Bout droit : avant, arrondi, arrière ; bout gauche : arrière, arrondi, avant (fin de section).
+                    int first = end == columns ? start + columns : Back(0);
+                    for (int k = 0; k < cap; k++)
+                    {
+                        int p = first + k, q = k == cap - 1 && end == 0 ? start : first + k + 1;
+                        AddTriangle(triangles, vertices, normals, hub, p, q);
+                    }
+                }
+            }
+
+            var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         /// <summary>Plan vertical tourné vers -Z, avec coordonnées de texture (écrans, ciel).</summary>
         public static Mesh Quad(float width, float height)
         {

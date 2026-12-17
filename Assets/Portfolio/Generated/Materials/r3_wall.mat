@@ -42,6 +42,8 @@ Material:
     - _Surface: 4
     - _SurfaceStrength: 1
     - _Transmission: 0
+    - _WoodFromMap: 0
+    - _WoodSmoothness: 0.42
     m_Colors:
     - _BaseColor: {r: 0.9098039, g: 0.8627451, b: 0.76862746, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

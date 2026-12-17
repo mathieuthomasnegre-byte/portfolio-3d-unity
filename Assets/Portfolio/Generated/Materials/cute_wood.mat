@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 73f2843e8d022d546b9bf20253bc42b2, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _CLEARCOAT
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -29,9 +30,9 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _ClearCoatMask: 0
-    - _ClearCoatOn: 0
-    - _ClearCoatSmoothness: 0.9
+    - _ClearCoatMask: 0.3
+    - _ClearCoatOn: 1
+    - _ClearCoatSmoothness: 0.8
     - _Gradient: 0.24
     - _Highlight: 0
     - _MapSaturation: 1
@@ -39,9 +40,11 @@ Material:
     - _RimPower: 3
     - _RimStrength: 0
     - _Smoothness: 0.3
-    - _Surface: 0
+    - _Surface: 2
     - _SurfaceStrength: 1
     - _Transmission: 0
+    - _WoodFromMap: 0
+    - _WoodSmoothness: 0.42
     m_Colors:
     - _BaseColor: {r: 0.9372549, g: 0.6392157, b: 0.37254903, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: photo_sky
+  m_Name: r2_frame_inner
   m_Shader: {fileID: 4800000, guid: 73f2843e8d022d546b9bf20253bc42b2, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -42,8 +42,10 @@ Material:
     - _Surface: 0
     - _SurfaceStrength: 1
     - _Transmission: 0
+    - _WoodFromMap: 0
+    - _WoodSmoothness: 0.42
     m_Colors:
-    - _BaseColor: {r: 0.56078434, g: 0.76862746, b: 0.9098039, a: 1}
+    - _BaseColor: {r: 0.105882354, g: 0.09411765, b: 0.15686275, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _HighlightColor: {r: 1, g: 0.78, b: 0.45, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 1}
