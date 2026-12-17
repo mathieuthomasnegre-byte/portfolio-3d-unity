@@ -1262,3 +1262,17 @@
     margin-top: 10px;
     align-self: flex-start;
 }
+
+/* Logo de l ecole sous le titre de la formation : pastille creme, couleurs d origine lisibles. */
+.sheet-logo {
+    align-self: flex-start;
+    margin: 2px 0 12px 0;
+    padding: 8px 14px;
+    background-color: rgb(246, 239, 227);
+    border-radius: 10px;
+}
+
+.sheet-logo-image {
+    height: 30px;
+    -unity-background-scale-mode: scale-to-fit;
+}

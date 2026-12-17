@@ -10,6 +10,8 @@ namespace Portfolio
     public class SheetSection
     {
         public string title;
+        [Tooltip("Logo facultatif sous le titre (école).")]
+        public Texture2D logo;
         [TextArea(1, 3)] public string[] lines;
     }
 
@@ -348,6 +350,8 @@ namespace Portfolio
             // Deux colonnes : les niveaux à gauche, le parcours à droite.
             VisualElement columns = Box("columns", content);
             VisualElement left = Box("column", columns), right = Box("column", columns);
+            // Les rubriques de gauche (formation, école) passent avant les niveaux : un recruteur lit d'abord le parcours.
+            VisualElement leftSheet = Box("column-group", left);
             if (skills != null && skills.Length > 0)
             {
                 VisualElement block = Box("sheet-section", left);
@@ -369,8 +373,16 @@ namespace Portfolio
                 {
                     SheetSection section = sheet[s];
                     // Formation et compétences avec les niveaux ; expériences, qualités et centres d'intérêt à droite.
-                    VisualElement block = Box("sheet-section", s < 2 ? left : right);
+                    VisualElement block = Box("sheet-section", s < 2 ? leftSheet : right);
                     Text("sheet-title", block).text = section.title;
+                    if (section.logo)
+                    {
+                        // Logo de l'école sur une pastille claire : ses couleurs restent lisibles sur le verre sombre.
+                        VisualElement chip = Box("sheet-logo", block);
+                        VisualElement mark = Box("sheet-logo-image", chip);
+                        mark.style.backgroundImage = section.logo;
+                        mark.style.width = 30f * section.logo.width / Mathf.Max(section.logo.height, 1);
+                    }
                     if (section.lines == null) continue;
                     foreach (string line in section.lines)
                     {

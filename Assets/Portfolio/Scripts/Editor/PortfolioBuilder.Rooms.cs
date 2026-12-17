@@ -555,14 +555,10 @@ namespace Portfolio.EditorTools
             Racket(t, new Vector3(-3.82f, 0f, 0.68f), new Vector3(0f, 0f, 7f));
             Dumbbell(t, new Vector3(3.2f, 0f, 0.75f), 75f);
 
-            // Cadres au mur gauche : diplôme et tableaux du paquet
-            Transform frames = Group(t, "Cadres", new Vector3(-3.985f, 2.55f, 1.9f)).transform;
-            Box(frames, "Cadre du diplôme", new Vector3(0.005f, 0f, 0f), new Vector3(0.05f, 0.56f, 0.76f), woodDark, 0.024f);
-            Box(frames, "Diplôme", new Vector3(0.026f, 0f, 0f), new Vector3(0.012f, 0.42f, 0.62f), paper, 0.003f);
-            Box(frames, "Titre du diplôme", new Vector3(0.034f, 0.1f, 0f), new Vector3(0.006f, 0.035f, 0.36f), dark, 0.002f);
-            Box(frames, "Ligne du diplôme", new Vector3(0.034f, 0.02f, 0f), new Vector3(0.006f, 0.016f, 0.44f), line, 0.002f);
-            Puck(frames, "Sceau", new Vector3(0.03f, -0.11f, -0.2f), 0.045f, 0.012f, 0.005f, Mat("gold", "#E2B84E", 0.6f, 0.6f), new Vector3(0f, 0f, -90f), 20);
-            // Deux vraies photos encadrées de part et d'autre du diplôme : le BIG de Bpifrance et l'équipe de Secure Horizons.
+            // Cadres au mur gauche : l'école au centre, encadrée ; elle s'accroche quand on ouvre l'ordinateur (étape Eugenia).
+            Texture2D eugeniaCard = Picture("eugenia_logo_card.png");
+            GameObject eugeniaFrame = PhotoFrame(t, "Cadre Eugenia School", new Vector3(-3.97f, 2.55f, 1.9f), -90f, 0.62f, eugeniaCard, woodDark);
+            // Deux vraies photos encadrées de part et d'autre : le BIG de Bpifrance et l'équipe de Secure Horizons.
             PhotoFrame(t, "Photo du BIG", new Vector3(-3.97f, 2.6f, 1f), -90f, 0.58f, Picture("big_bpifrance.png"), woodDark);
             PhotoFrame(t, "Photo de Secure Horizons", new Vector3(-3.97f, 2.6f, 2.75f), -90f, 0.76f,
                 Picture("secure_horizons_equipe.png"), woodDark);
@@ -572,10 +568,12 @@ namespace Portfolio.EditorTools
             {
                 // Ordre pensé pour un recruteur : la formation, puis la preuve la plus forte, puis les projets data.
                 Step("Eugenia School : la data et l'IA",
-                    "Depuis août 2026, je suis en **e:Bachelor IA appliquée au business et à la finance** à l'**e:Eugenia School** : "
-                    + "**c:Python**, **c:SQL** et **c:IA** appliqués à des cas d'entreprise et de finance. Avant, un bac maths et SVT "
-                    + "au lycée Hoche de Versailles.",
-                    "Ouvrir l'ordinateur", laptop, null, false, null, new[] { laptopScreen }, new[] { laptopLight }),
+                    "Depuis août 2026, je suis en **e:Bachelor IA appliquée au business et à la finance** à l'**e:Eugenia School**. "
+                    + "J'y apprends en bootcamps, sur des cas réels d'entreprise : **c:Python**, **c:SQL**, **c:statistiques appliquées**, "
+                    + "**c:LLM et prompting**, **c:automatisation** et premiers **c:agents IA**, avec un **p:projet en entreprise** dès "
+                    + "le 1er semestre. Au programme ensuite : **c:analyse financière**, **c:Power BI**, **c:RAG** et déploiement de systèmes IA.",
+                    "Ouvrir l'ordinateur", laptop, new[] { eugeniaFrame }, false, null, new[] { laptopScreen }, new[] { laptopLight },
+                    image: eugeniaCard),
                 Step("Vainqueurs du hackathon Brauman & K",
                     "**n:1re place**. En **n:5 jours**, mon équipe de **n:4** construit **p:Passerelle**, un copilote IA pour les "
                     + "commerciaux de Brauman & K. **e:Responsable data**, j'écris en **c:Python** des **c:bots de scraping** sur les "

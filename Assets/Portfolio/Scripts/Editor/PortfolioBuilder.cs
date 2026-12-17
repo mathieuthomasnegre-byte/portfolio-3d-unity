@@ -387,11 +387,27 @@ namespace Portfolio.EditorTools
             // Uniquement ce que raconte le portfolio : rien d'inventé.
             ui.sheet = new[]
             {
-                new SheetSection { title = "FORMATION", lines = new[]
+                new SheetSection { title = "FORMATION", logo = Picture("eugenia_logo.png"), lines = new[]
                 {
                     "**e:Bachelor IA appliquée au business et à la finance**, Eugenia School (depuis août 2026) : data et IA au service de l'entreprise",
                     "**e:Formation Immersion IA, Finance & Business**, Albert School (juillet 2025)",
                     "Bac général, lycée Hoche (Versailles), spécialités mathématiques et SVT"
+                } },
+                // D'après le programme officiel du Bachelor (eugeniaschool.com, consulté en décembre 2026) :
+                // ce qui est en cours, puis ce qui est au programme. Rien n'est présenté comme acquis.
+                new SheetSection { title = "CE QUE J'APPRENDS À EUGENIA", lines = new[]
+                {
+                    "**e:En cours, 1re année** : **c:Python** (fondamentaux, scripts), **c:SQL** (requêtes, agrégations), "
+                    + "**c:statistiques appliquées**, structuration et visualisation de données",
+                    "IA et automatisation : **c:LLM et prompting** (Cursor, Claude, ChatGPT), premier **c:workflow automatisé** "
+                    + "et premier **c:agent IA** en no-code",
+                    "Business : prise de parole, pitch, personal branding, marketing digital ; un **p:projet en entreprise** dès le 1er semestre",
+                    "**e:Au programme** : SQL avancé et Tableau, **c:data storytelling** et KPIs, **c:analyse financière** "
+                    + "(bilan, P&L, cash flow), automatisation et **c:scraping en Python**, API et connexions aux LLM",
+                    "**e:En 2e année** : **c:Power BI**, IA analytique, Python avancé, **c:agents IA**, **c:RAG**, déploiement "
+                    + "de systèmes IA, business plan et finance entrepreneuriale",
+                    "Pédagogie : bootcamps en sprint sur des cas réels d'entreprise, **n:3 à 5 hackathons** par an, "
+                    + "**n:6 semaines** de stage en fin de 1re année"
                 } },
                 new SheetSection { title = "COMPÉTENCES TECHNIQUES", lines = new[]
                 {
