@@ -1022,7 +1022,8 @@
 .overlay--full {
     align-items: stretch;
     justify-content: flex-start;
-    background-color: rgba(10, 11, 15, 0.84);
+    /* Pages de profil opaques : la chambre ne se devine plus derrière, l'information reste lisible et calme. */
+    background-color: rgb(13, 14, 19);
 }
 
 .full {
@@ -1043,7 +1044,7 @@
     flex-shrink: 0;
     padding: 64px 44px 40px 56px;
     align-items: flex-start;
-    background-color: rgba(20, 22, 29, 0.7);
+    background-color: rgb(19, 21, 28);
     border-right-width: 1px;
     border-right-color: rgba(255, 255, 255, 0.09);
 }
